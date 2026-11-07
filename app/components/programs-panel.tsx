@@ -110,11 +110,11 @@ export function ProgramsPanel({
         </div>
       ) : null}
 
-      <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 sm:gap-8 xl:grid-cols-4">
         {PROGRAMS.map((program) => (
           <article
             key={program.title}
-            className="group flex flex-col justify-between rounded-3xl border border-white/50 bg-white/30 p-8 shadow-xl backdrop-blur-md transition-shadow hover:shadow-glass-lift"
+            className="group flex min-w-0 flex-col justify-between rounded-3xl border border-white/50 bg-white/30 p-6 shadow-xl backdrop-blur-md transition-shadow hover:shadow-glass-lift sm:p-8"
           >
             <div className="space-y-4">
               <div className="relative mb-5 h-48 overflow-hidden rounded-2xl border border-white/40">

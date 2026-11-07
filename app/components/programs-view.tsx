@@ -137,7 +137,7 @@ export function ProgramsView() {
           <span className="inline-block h-2 w-2 rounded-full bg-forest motion-safe:animate-pulse" />
           Academics &amp; Curricula 2025–2026
         </span>
-        <h1 className="text-balance font-serif text-4xl font-bold leading-[1.15] tracking-tight text-forest sm:text-5xl lg:text-6xl">
+        <h1 className="text-balance font-serif text-3xl font-bold leading-[1.15] tracking-tight text-forest sm:text-4xl md:text-5xl lg:text-6xl">
           Educational Pathways
         </h1>
         <p className="mt-5 text-balance text-base leading-relaxed text-forest sm:text-lg">
@@ -164,7 +164,7 @@ export function ProgramsView() {
         </div>
       </section>
 
-      <div className="mt-14 grid grid-cols-1 items-stretch gap-8 md:mt-16 md:grid-cols-2">
+      <div className="mt-10 grid grid-cols-1 items-stretch gap-6 sm:mt-14 md:mt-16 md:grid-cols-2 md:gap-8">
         {visible.map((program) => {
           const hasDetails = Boolean(
             program.badges ||
@@ -180,10 +180,10 @@ export function ProgramsView() {
           return (
             <article
               key={program.id}
-              className="group flex flex-col justify-between overflow-hidden rounded-3xl border border-white/50 bg-white/30 shadow-xl backdrop-blur-md transition-all duration-300 hover:-translate-y-1 hover:shadow-glass-lift"
+              className="group flex min-w-0 flex-col justify-between overflow-hidden rounded-3xl border border-white/50 bg-white/30 shadow-xl backdrop-blur-md transition-all duration-300 hover:-translate-y-1 hover:shadow-glass-lift"
             >
               <div>
-                <div className="relative h-56 w-full overflow-hidden bg-sage-bg sm:h-64">
+                <div className="relative h-48 w-full overflow-hidden bg-sage-bg sm:h-56 md:h-64">
                   <Image
                     src={program.image}
                     alt={program.level}
@@ -206,7 +206,7 @@ export function ProgramsView() {
                 </div>
 
                 {hasDetails ? (
-                  <div className="p-7">
+                  <div className="p-5 sm:p-7">
                     {program.badges ? (
                       <div className="mb-5 flex flex-wrap gap-1.5">
                         {program.badges.map((badge) => (

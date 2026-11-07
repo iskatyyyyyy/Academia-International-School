@@ -21,7 +21,7 @@ import type {
 /* ------------------------------------------------------------------ */
 
 export const FIELD_CLASS =
-  "w-full rounded-xl border border-white/70 bg-white/60 px-4 py-2.5 text-sm text-forest placeholder:text-forest/45 transition focus:bg-white/85 focus:outline-none focus:ring-2 focus:ring-forest";
+  "w-full min-w-0 rounded-xl border border-white/70 bg-white/60 px-4 py-2.5 text-sm text-forest placeholder:text-forest/45 transition focus:bg-white/85 focus:outline-none focus:ring-2 focus:ring-forest";
 
 export const FIELD_ERROR_CLASS =
   "border-red-400 bg-red-50/60 focus:ring-red-500";
@@ -786,7 +786,7 @@ export function FileField({
   }
 
   return (
-    <div className={cx("space-y-1.5", className)}>
+    <div className={cx("w-full space-y-1.5", className)}>
       <p className={LABEL_CLASS}>
         {label}
         {required ? (
@@ -798,7 +798,7 @@ export function FileField({
 
       <div
         className={cx(
-          "rounded-xl border border-dashed p-3.5 transition",
+          "w-full rounded-xl border border-dashed p-3.5 transition",
           error
             ? "border-red-400 bg-red-50/50"
             : file
@@ -811,7 +811,7 @@ export function FileField({
           id={id}
           type="file"
           accept={accept}
-          className="peer sr-only"
+          className="peer sr-only w-full"
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy(id, hint, error)}
           aria-required={required || undefined}
@@ -820,7 +820,7 @@ export function FileField({
 
         {file ? (
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="min-w-0">
+            <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-semibold text-forest">
                 {file.name}
               </p>
@@ -847,7 +847,7 @@ export function FileField({
         ) : (
           <label
             htmlFor={id}
-            className="flex cursor-pointer flex-col items-center justify-center gap-1 rounded-lg px-4 py-3 text-center text-forest transition peer-focus-visible:ring-2 peer-focus-visible:ring-forest peer-focus-visible:ring-offset-2"
+            className="flex w-full cursor-pointer flex-col items-center justify-center gap-1 rounded-lg px-4 py-3 text-center text-forest transition peer-focus-visible:ring-2 peer-focus-visible:ring-forest peer-focus-visible:ring-offset-2"
           >
             <span className="text-sm font-semibold">
               Choose a file<span className="sr-only"> for {label}</span>

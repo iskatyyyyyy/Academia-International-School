@@ -39,14 +39,14 @@ export default function Home() {
 
       <main id="top" className="flex-1">
         {/* Edge-to-edge hero */}
-        <div className="relative flex min-h-[560px] items-center justify-center overflow-hidden pb-28 pt-24 sm:min-h-[640px] lg:min-h-[700px] lg:pb-32">
+        <div className="relative flex min-h-[520px] items-center justify-center overflow-hidden pb-20 pt-24 sm:min-h-[600px] sm:pb-24 lg:min-h-[700px] lg:pb-32">
           <HeroSlideshow />
           {/* A light haze off the top edge, not a full-screen scrim. The glass
               header and the glass headline card both need a light field to hold
               forest-green type over a photograph. */}
           <div className="absolute inset-0 bg-gradient-to-b from-white/50 via-white/10 to-transparent" />
 
-          <div className="relative mx-auto w-full max-w-3xl px-5 sm:px-6">
+          <div className="relative mx-auto w-full max-w-3xl px-4 sm:px-6">
             {/* Local bloom behind the card. The card is sheer by design, so this
                 is what keeps forest-green type above 4.5:1 over an arbitrary
                 photograph: it lifts the pixels the text sits on and leaves the
@@ -55,30 +55,30 @@ export default function Home() {
               aria-hidden="true"
               className="mesh-blob pointer-events-none absolute -inset-x-6 -inset-y-10 [--blob-color:#ffffffbf]"
             />
-            <div className="relative space-y-4 rounded-3xl border border-white/60 bg-white/30 p-8 shadow-float backdrop-blur-md md:p-10">
+            <div className="relative space-y-4 rounded-3xl border border-white/60 bg-white/30 p-6 shadow-float backdrop-blur-md sm:p-8 md:p-10">
               <span className="inline-block rounded-full border border-forest/15 bg-forest/10 px-4 py-1.5 text-xs font-semibold uppercase tracking-widest text-forest">
                 Welcome to AIS Primary Campus • Qatar
               </span>
-              <h1 className="text-balance font-serif text-4xl font-bold leading-tight text-forest sm:text-5xl md:text-6xl">
+              <h1 className="text-balance font-serif text-3xl font-bold leading-tight text-forest sm:text-4xl md:text-5xl lg:text-6xl">
                 Nurturing Curiosity.
                 <br />
                 <span className="font-normal italic">Building Foundations.</span>
               </h1>
-              <p className="mx-auto max-w-2xl text-balance text-base font-light leading-relaxed text-forest/70 md:text-lg">
+              <p className="mx-auto max-w-2xl text-balance text-sm font-light leading-relaxed text-forest/70 sm:text-base md:text-lg">
                 An inspiring primary education environment in Doha where inquiry,
                 holistic character, and international excellence thrive side by side.
               </p>
-              <div className="flex flex-wrap items-center justify-center gap-4 pt-1">
+              <div className="flex flex-col items-stretch justify-center gap-3 pt-1 sm:flex-row sm:flex-wrap sm:items-center sm:gap-4">
                 <a
                   href="#admissions"
-                  className="flex items-center gap-2 rounded-full bg-forest px-8 py-3.5 text-sm font-semibold text-white shadow-md transition hover:scale-105 hover:bg-forest-hover"
+                  className="flex w-full items-center justify-center gap-2 rounded-full bg-forest px-6 py-3.5 text-sm font-semibold text-white shadow-md transition hover:scale-105 hover:bg-forest-hover sm:w-auto sm:px-8"
                 >
                   Begin Enrollment
                   {ArrowRight}
                 </a>
                 <a
                   href="#programs"
-                  className="rounded-full border border-white/70 bg-white/60 px-8 py-3.5 text-sm font-semibold text-forest backdrop-blur-sm transition hover:scale-105 hover:bg-white"
+                  className="w-full rounded-full border border-white/70 bg-white/60 px-6 py-3.5 text-center text-sm font-semibold text-forest backdrop-blur-sm transition hover:scale-105 hover:bg-white sm:w-auto sm:px-8"
                 >
                   Explore Programs
                 </a>
@@ -104,7 +104,7 @@ export default function Home() {
           </div>
         </div>
 
-        <div className="mx-auto max-w-7xl space-y-20 px-5 py-16 sm:px-6 md:space-y-28 md:py-24">
+        <div className="mx-auto max-w-7xl space-y-16 px-4 py-12 sm:space-y-20 sm:px-6 sm:py-16 md:space-y-28 md:py-24">
           <ProgramsPanel
             heading="Our Programs"
             kicker="Academic Pathways"
@@ -114,12 +114,12 @@ export default function Home() {
 
           {/* Campus highlights */}
           <section id="campus" className="scroll-mt-24 space-y-6">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <span className="rounded-full bg-forest/10 px-3 py-1 text-xs font-semibold text-forest">
                   Life at Academia
                 </span>
-                <h2 className="mt-2 text-balance font-serif text-3xl font-bold text-forest md:text-4xl">
+                <h2 className="mt-2 text-balance font-serif text-2xl font-bold text-forest sm:text-3xl md:text-4xl">
                   Campus Highlights &amp; Smiling Faces
                 </h2>
               </div>
@@ -141,7 +141,7 @@ export default function Home() {
           <section id="contact" className="scroll-mt-24">
             <div className="overflow-hidden rounded-3xl border border-white/50 bg-white/40 shadow-xl backdrop-blur-md">
               <div className="grid grid-cols-1 lg:grid-cols-12">
-                <div className="space-y-5 p-8 md:p-10 lg:col-span-7">
+                <div className="space-y-5 p-6 sm:p-8 md:p-10 lg:col-span-7">
                   <span className="inline-flex rounded-full bg-forest/10 px-4 py-1.5 text-xs font-semibold text-forest">
                     Get in Touch
                   </span>
@@ -190,7 +190,7 @@ export default function Home() {
                   </dl>
                 </div>
 
-                <div className="flex flex-col justify-between gap-6 border-t border-white/60 bg-forest p-8 text-white lg:col-span-5 lg:border-l lg:border-t-0 md:p-10">
+                <div className="flex flex-col justify-between gap-6 border-t border-white/60 bg-forest p-6 text-white sm:p-8 md:p-10 lg:col-span-5 lg:border-l lg:border-t-0">
                   <div className="space-y-3">
                     <span className="inline-flex rounded-full border border-white/20 bg-white/10 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-emerald-100">
                       Contact Directory

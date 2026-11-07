@@ -64,14 +64,14 @@ export default function AboutPage() {
       <MeshBackground />
       <SiteHeader />
 
-      <main className="flex-1 pt-28 md:pt-36">
-        <div className="mx-auto max-w-7xl px-5 pb-24 sm:px-6 md:pb-32">
+      <main className="flex-1 pt-24 md:pt-32">
+        <div className="mx-auto max-w-7xl px-4 pb-20 sm:px-6 sm:pb-24 md:pb-32">
           {/* Page header */}
-          <section className="mx-auto mb-12 max-w-3xl text-center">
+          <section className="mx-auto mb-8 max-w-3xl text-center sm:mb-12">
             <span className="mb-4 inline-block rounded-full border border-white/70 bg-white/60 px-4 py-1.5 text-xs font-semibold uppercase tracking-wider text-forest backdrop-blur-sm">
               About Academia International School • Doha
             </span>
-            <h1 className="text-balance font-serif text-4xl font-bold tracking-tight text-forest sm:text-5xl lg:text-6xl">
+            <h1 className="text-balance font-serif text-3xl font-bold tracking-tight text-forest sm:text-4xl md:text-5xl lg:text-6xl">
               Our Foundational Core
             </h1>
             <p className="mt-4 text-balance text-base leading-relaxed text-forest sm:text-lg">
@@ -81,13 +81,13 @@ export default function AboutPage() {
           </section>
 
           {/* Mission split card */}
-          <section className="rounded-3xl border border-white/50 bg-white/30 p-8 shadow-xl backdrop-blur-md md:p-12 lg:p-14">
-            <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-14">
+          <section className="rounded-3xl border border-white/50 bg-white/30 p-6 shadow-xl backdrop-blur-md sm:p-8 md:p-12 lg:p-14">
+            <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-14">
               <div className="flex flex-col justify-center lg:col-span-6">
                 <span className="mb-4 inline-block self-start rounded-full border border-white/70 bg-white/60 px-3.5 py-1.5 text-[11px] font-bold uppercase tracking-widest text-forest backdrop-blur-sm">
                   Mission &amp; Educational Philosophy
                 </span>
-                <h2 className="text-balance mb-5 font-serif text-2xl font-bold leading-tight text-forest sm:text-3xl lg:text-4xl">
+                <h2 className="mb-5 text-balance font-serif text-2xl font-bold leading-tight text-forest sm:text-3xl lg:text-4xl">
                   Empowering Young Minds in Qatar to Grow with Wonder, Empathy,
                   and Purpose
                 </h2>
@@ -132,7 +132,7 @@ export default function AboutPage() {
               </div>
 
               <div className="relative lg:col-span-6">
-                <div className="relative h-[520px] overflow-hidden rounded-3xl border border-white/50 shadow-md">
+                <div className="relative h-[320px] overflow-hidden rounded-3xl border border-white/50 shadow-md sm:h-[420px] md:h-[480px] lg:h-[520px]">
                   <Image
                     src="/AIS 12.jpg"
                     alt="Students of Academia International School learning together in Doha"
@@ -143,14 +143,14 @@ export default function AboutPage() {
                   />
                   <div className="pointer-events-none absolute inset-0 rounded-3xl bg-gradient-to-t from-black/40 via-transparent to-transparent" />
 
-                  <div className="absolute left-5 top-5 flex items-center gap-2 rounded-full border border-white/70 bg-white/75 px-4 py-2 shadow-lg backdrop-blur-md">
+                  <div className="absolute left-3 top-3 flex items-center gap-2 rounded-full border border-white/70 bg-white/75 px-3 py-1.5 shadow-lg backdrop-blur-md sm:left-5 sm:top-5 sm:px-4 sm:py-2">
                     <span className="h-2.5 w-2.5 rounded-full bg-emerald-600 motion-safe:animate-pulse" />
-                    <span className="text-xs font-bold tracking-wide text-forest">
+                    <span className="text-[11px] font-bold tracking-wide text-forest sm:text-xs">
                       Accredited by Qatar MoEHE
                     </span>
                   </div>
 
-                  <div className="absolute bottom-5 right-5 flex items-center gap-2 rounded-full border border-white/70 bg-white/80 px-4 py-2 shadow-lg backdrop-blur-md">
+                  <div className="absolute bottom-3 right-3 flex items-center gap-2 rounded-full border border-white/70 bg-white/80 px-3 py-1.5 shadow-lg backdrop-blur-md sm:bottom-5 sm:right-5 sm:px-4 sm:py-2">
                     <svg
                       className="h-4 w-4 text-forest"
                       fill="none"
@@ -165,7 +165,7 @@ export default function AboutPage() {
                         d={PEOPLE_PATH}
                       />
                     </svg>
-                    <span className="text-xs font-bold tracking-wide text-forest">
+                    <span className="text-[11px] font-bold tracking-wide text-forest sm:text-xs">
                       1:8 Teacher-to-Student Ratio
                     </span>
                   </div>
@@ -176,11 +176,11 @@ export default function AboutPage() {
 
           {/* Pillars of Academia — faculty */}
           <section className="mb-8 mt-4">
-            <div className="mx-auto mb-10 max-w-xl text-center">
+            <div className="mx-auto mb-8 max-w-xl text-center sm:mb-10">
               <span className="text-xs font-bold uppercase tracking-widest text-forest/70">
                 Our Faculty
               </span>
-              <h2 className="mt-1 font-serif text-3xl font-bold text-forest">
+              <h2 className="mt-1 font-serif text-2xl font-bold text-forest sm:text-3xl">
                 Pillars of Academia
               </h2>
             </div>

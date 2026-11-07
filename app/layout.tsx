@@ -32,7 +32,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       data-scroll-behavior="smooth"
       className={`${playfair.variable} ${jakarta.variable} h-full antialiased`}
     >
-      <body className="flex min-h-full flex-col bg-sage-bg font-sans">
+      <body className="flex min-h-full flex-col overflow-x-hidden bg-sage-bg font-sans">
         {children}
         <Toaster richColors />
       </body>

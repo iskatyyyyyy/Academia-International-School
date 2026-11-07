@@ -124,18 +124,18 @@ export default function ContactPage() {
       <MeshBackground />
       <SiteHeader />
 
-      <main className="flex-1 pt-24 md:pt-28">
-        <div className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 md:py-10 lg:px-8">
+      <main className="flex-1 pt-28 md:pt-32">
+        <div className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 sm:py-8 md:py-10 lg:px-8">
           {/* Hero */}
-          <section className="mx-auto max-w-3xl pb-12 pt-4 text-center">
+          <section className="mx-auto max-w-3xl pb-10 pt-2 text-center sm:pb-12 sm:pt-4">
             <div className="mb-5 inline-flex items-center gap-1.5 rounded-full border border-white/60 bg-white/50 px-4 py-1 text-xs font-semibold uppercase tracking-wider text-forest backdrop-blur-md">
               <span className="h-1.5 w-1.5 rounded-full bg-forest motion-safe:animate-pulse" />
               Get in Touch • Al Mamoura, Doha
             </div>
-            <h1 className="mb-5 text-balance font-serif text-4xl font-medium leading-[1.15] tracking-tight text-forest sm:text-5xl lg:text-6xl">
+            <h1 className="mb-5 text-balance font-serif text-3xl font-medium leading-[1.15] tracking-tight text-forest sm:text-4xl md:text-5xl lg:text-6xl">
               We are Here to Guide Your Family
             </h1>
-            <p className="mx-auto max-w-2xl text-base leading-relaxed text-forest/80 sm:text-lg">
+            <p className="mx-auto max-w-2xl text-sm leading-relaxed text-forest/80 sm:text-base md:text-lg">
               Whether you are inquiring about 2025/26 admissions, scheduling a
               guided discovery walkthrough, or seeking student support, our
               dedicated administration team in Al Mamoura is ready to assist.
@@ -143,12 +143,12 @@ export default function ContactPage() {
           </section>
 
           {/* Department directory */}
-          <section className="mb-14">
+          <section className="mb-12 sm:mb-14">
             <div className="mx-auto grid max-w-md grid-cols-1 gap-6">
               {DEPARTMENTS.map((dept) => (
                 <article
                   key={dept.id}
-                  className={`${GLASS_PANEL} relative flex flex-col justify-between overflow-hidden p-8 transition-shadow duration-200 hover:shadow-glass-lift`}
+                  className={`${GLASS_PANEL} relative flex flex-col justify-between overflow-hidden p-6 transition-shadow duration-200 hover:shadow-glass-lift sm:p-8`}
                 >
                   <div>
                     <div className="mb-4 flex items-center justify-between gap-3">
@@ -205,15 +205,15 @@ export default function ContactPage() {
           {/* Form & campus map */}
           <section
             id="inquiry-form"
-            className="mb-14 grid scroll-mt-28 grid-cols-1 items-stretch gap-8 lg:grid-cols-12"
+            className="mb-12 grid scroll-mt-28 grid-cols-1 items-stretch gap-6 sm:mb-14 lg:grid-cols-12 lg:gap-8"
           >
             {/* Inquiry form */}
             <div
-              className={`${GLASS_PANEL} flex flex-col justify-between p-8 sm:p-10 lg:col-span-7`}
+              className={`${GLASS_PANEL} flex min-w-0 flex-col justify-between p-6 sm:p-8 lg:col-span-7 lg:p-10`}
             >
               <div>
                 <span className={GLASS_PILL}>DIRECT INQUIRY</span>
-                <h2 className="mb-3 mt-3 font-serif text-3xl font-semibold text-forest sm:text-4xl">
+                <h2 className="mb-3 mt-3 font-serif text-2xl font-semibold text-forest sm:text-3xl lg:text-4xl">
                   Send a Message to AIS
                 </h2>
                 <p className="mb-8 text-sm leading-relaxed text-forest/80">
@@ -227,11 +227,11 @@ export default function ContactPage() {
 
             {/* Campus location */}
             <div
-              className={`${GLASS_PANEL} flex flex-col justify-between p-8 sm:p-10 lg:col-span-5`}
+              className={`${GLASS_PANEL} flex min-w-0 flex-col justify-between p-6 sm:p-8 lg:col-span-5 lg:p-10`}
             >
               <div>
                 <span className={GLASS_PILL}>DOHA CAMPUS LOCATION</span>
-                <h2 className="mb-3 mt-3 font-serif text-3xl font-semibold text-forest sm:text-4xl">
+                <h2 className="mb-3 mt-3 font-serif text-2xl font-semibold text-forest sm:text-3xl lg:text-4xl">
                   Visit Our Sunlit Al Mamoura Campus
                 </h2>
                 <p className="mb-6 text-sm leading-relaxed text-forest/80">
@@ -288,9 +288,9 @@ export default function ContactPage() {
 
           {/* Campus visit banner */}
           <section
-            className={`${GLASS_PANEL} mb-14 overflow-hidden p-6 sm:p-8`}
+            className={`${GLASS_PANEL} mb-12 overflow-hidden p-5 sm:mb-14 sm:p-8`}
           >
-            <div className="grid grid-cols-1 items-center gap-8 md:grid-cols-12">
+            <div className="grid grid-cols-1 items-center gap-6 md:grid-cols-12 md:gap-8">
               <div className="space-y-4 md:col-span-7">
                 <span className={GLASS_PILL}>CAMPUS VISIT EXPERIENCE</span>
                 <h2 className="font-serif text-2xl font-semibold text-forest sm:text-3xl">

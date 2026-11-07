@@ -83,10 +83,10 @@ export default function AdmissionsPage() {
       <MeshBackground />
       <SiteHeader />
 
-      <main className="flex-1 pt-24 md:pt-28">
-        <div className="mx-auto max-w-7xl px-5 sm:px-6">
+      <main className="flex-1 pt-28 md:pt-32">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 md:px-8">
           {/* Campus banner */}
-          <div className="relative h-56 w-full overflow-hidden rounded-3xl shadow-md md:h-72">
+          <div className="relative h-52 w-full overflow-hidden rounded-3xl shadow-md sm:h-64 md:h-72">
             <Image
               src="/AIS 16-cropped.png"
               alt="Academia International School campus in Doha, Qatar"
@@ -96,19 +96,19 @@ export default function AdmissionsPage() {
               quality={75}
               className="object-cover"
             />
-            <div className="absolute inset-0 flex flex-col justify-end bg-gradient-to-t from-forest/90 via-forest/30 to-transparent p-8 text-white">
-              <span className="mb-2 inline-flex w-fit items-center gap-2 rounded-full border border-white/30 bg-white/20 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-emerald-100 backdrop-blur-md">
+            <div className="absolute inset-0 flex flex-col justify-end bg-gradient-to-t from-forest/90 via-forest/30 to-transparent p-5 text-white sm:p-8">
+              <span className="mb-2 inline-flex w-fit items-center gap-2 rounded-full border border-white/30 bg-white/20 px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-emerald-100 backdrop-blur-md sm:text-[11px]">
                 <span className="h-2 w-2 rounded-full bg-emerald-400 motion-safe:animate-pulse" />
                 Applications Underway • Fall Term 2026/27
               </span>
-              <p className="font-serif text-2xl font-bold tracking-tight md:text-3xl">
+              <p className="font-serif text-xl font-bold tracking-tight sm:text-2xl md:text-3xl">
                 Where World-Class Academics Meet Qatari Heritage
               </p>
             </div>
           </div>
 
           <section className="w-full py-8 md:py-10">
-            <div className="mb-10 max-w-3xl">
+            <div className="mb-8 max-w-3xl sm:mb-10">
               <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-white/70 bg-white/60 px-4 py-1.5 text-xs font-semibold uppercase tracking-wider text-forest backdrop-blur-sm">
                 <span className="h-1.5 w-1.5 rounded-full bg-forest" />
                 Academia International School • Admissions 2026/27
@@ -116,18 +116,18 @@ export default function AdmissionsPage() {
               <h1 className="text-balance font-serif text-3xl font-bold leading-[1.15] tracking-tight text-forest sm:text-4xl md:text-5xl">
                 Begin Your Child’s Journey with AIS
               </h1>
-              <p className="mb-6 mt-4 text-base leading-relaxed text-forest md:text-lg">
+              <p className="mb-6 mt-4 text-sm leading-relaxed text-forest sm:text-base md:text-lg">
                 A supportive, transparent six-step application process for
                 Pre-KG through Grade 12 in Doha, Qatar. Choose the enrollment
                 category first, and the form adapts to the grade-specific
                 requirements. Designed to be completed in under 20 minutes.
               </p>
 
-              <div className="flex flex-wrap items-center gap-3 pt-1">
+              <div className="flex flex-wrap items-center gap-2 pt-1 sm:gap-3">
                 {ASSURANCES.map((item) => (
                   <span
                     key={item.label}
-                    className="inline-flex items-center gap-2 rounded-full border border-white/70 bg-white/60 px-3.5 py-1.5 text-xs font-semibold text-forest shadow-sm backdrop-blur-sm"
+                    className="inline-flex items-center gap-2 rounded-full border border-white/70 bg-white/60 px-3 py-1.5 text-[11px] font-semibold text-forest shadow-sm backdrop-blur-sm sm:px-3.5 sm:text-xs"
                   >
                     <Glyph name={item.icon as "clock"} className="h-3.5 w-3.5 text-forest/70" />
                     {item.label}
@@ -136,18 +136,18 @@ export default function AdmissionsPage() {
               </div>
             </div>
 
-            <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
+            <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12 lg:gap-8">
               {/* Left: application form */}
-              <div className="flex flex-col gap-6 lg:col-span-8">
+              <div className="flex min-w-0 flex-col gap-6 lg:col-span-8">
                 <AdmissionFormWithSubmit />
               </div>
 
               {/* Right: advisor and FAQs */}
-              <div className="flex flex-col gap-6 lg:col-span-4">
+              <div className="flex min-w-0 flex-col gap-6 lg:col-span-4">
                 {/* Advisor */}
-                <div className="rounded-3xl border border-white/50 bg-white/30 p-6 shadow-xl backdrop-blur-md">
-                  <div className="mb-5 flex items-center gap-4">
-                    <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-2xl border border-white/60 shadow-sm">
+                <div className="rounded-3xl border border-white/50 bg-white/30 p-5 shadow-xl backdrop-blur-md sm:p-6">
+                  <div className="mb-5 flex items-center gap-3 sm:gap-4">
+                    <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-2xl border border-white/60 shadow-sm sm:h-16 sm:w-16">
                       <Image
                         src={UNSPLASH.advisor}
                         alt="Sarah Al-Mansoori, Senior Admissions Counselor at AIS Doha"
@@ -158,7 +158,7 @@ export default function AdmissionsPage() {
                       />
                       <span className="absolute bottom-1 right-1 h-3 w-3 rounded-full bg-emerald-500 ring-2 ring-white" />
                     </div>
-                    <div>
+                    <div className="min-w-0">
                       <span className="mb-1 inline-flex items-center gap-1.5 rounded-full border border-white/70 bg-white/60 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-forest backdrop-blur-sm">
                         <span className="h-1.5 w-1.5 rounded-full bg-emerald-600 motion-safe:animate-ping" />
                         Online • Available Now
@@ -214,7 +214,7 @@ export default function AdmissionsPage() {
                 </div>
 
                 {/* FAQs */}
-                <div className="rounded-3xl border border-white/50 bg-white/30 p-6 shadow-xl backdrop-blur-md">
+                <div className="rounded-3xl border border-white/50 bg-white/30 p-5 shadow-xl backdrop-blur-md sm:p-6">
                   <h4 className="mb-3 font-serif text-sm font-bold uppercase tracking-wider text-forest">
                     Admissions FAQs
                   </h4>

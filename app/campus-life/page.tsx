@@ -22,7 +22,7 @@ export default function CampusLifePage() {
       <MeshBackground />
       <SiteHeader />
 
-      <main className="flex-1 pt-24 md:pt-28">
+      <main className="flex-1 pt-28 md:pt-32">
         <div className="mx-auto w-full max-w-7xl px-5 py-12 sm:px-6 md:py-16">
           <CampusLifeView />
         </div>

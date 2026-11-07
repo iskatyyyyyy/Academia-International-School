@@ -198,13 +198,13 @@ export default function CampusLifeView() {
 
   return (
     <>
-      <header className="mx-auto mb-12 max-w-3xl text-center md:mb-14">
-        <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-white/60 bg-white/60 px-4 py-1.5 text-xs font-semibold tracking-wide text-forest backdrop-blur-md">
-          <span className="h-2 w-2 rounded-full bg-forest motion-safe:animate-pulse" />
+      <header className="mx-auto mb-10 max-w-3xl text-center md:mb-14">
+        <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-white/60 bg-white/60 px-4 py-1.5 text-center text-[11px] font-semibold tracking-wide text-forest backdrop-blur-md sm:text-xs">
+          <span className="h-2 w-2 shrink-0 rounded-full bg-forest motion-safe:animate-pulse" />
           <span>CAMPUS LIFE &amp; STUDENT EXPERIENCES • DOHA</span>
         </div>
 
-        <h1 className="mb-5 text-balance font-serif text-4xl font-bold leading-[1.15] tracking-tight text-forest md:text-5xl lg:text-6xl">
+        <h1 className="mb-5 text-balance font-serif text-3xl font-bold leading-[1.15] tracking-tight text-forest sm:text-4xl md:text-5xl lg:text-6xl">
           Community &amp; Growth
         </h1>
 
@@ -290,7 +290,7 @@ export default function CampusLifeView() {
         ))}
       </div>
 
-      <section className="mt-14 flex flex-col items-center justify-between gap-6 rounded-3xl border border-white/50 bg-white/30 p-8 shadow-xl backdrop-blur-md md:flex-row md:p-10">
+      <section className="mt-12 flex flex-col items-center justify-between gap-6 rounded-3xl border border-white/50 bg-white/30 p-6 shadow-xl backdrop-blur-md sm:p-8 md:flex-row md:p-10">
         <div className="max-w-2xl space-y-2">
           <div className="inline-flex items-center gap-2 rounded-full border border-white/60 bg-white/60 px-3 py-1 text-xs font-semibold text-forest backdrop-blur-sm">
             <span>EXPERIENCE AIS IN PERSON</span>

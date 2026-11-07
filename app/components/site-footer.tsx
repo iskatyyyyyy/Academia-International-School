@@ -55,8 +55,8 @@ function ContactRow({ d, children }: { d: string; children: React.ReactNode }) {
 
 export default function SiteFooter() {
   return (
-    <footer className="mt-16 border-t border-forest-light bg-forest pb-12 pt-16 text-white/80">
-      <div className="mx-auto max-w-7xl px-6">
+    <footer className="mt-12 border-t border-forest-light bg-forest pb-12 pt-12 text-white/80 sm:mt-16 sm:pt-16">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6">
         <div className="grid grid-cols-1 gap-10 border-b border-white/10 pb-12 md:grid-cols-2 lg:grid-cols-5">
           <div className="space-y-4 lg:col-span-2">
             <div className="flex items-center gap-4">
@@ -142,12 +142,12 @@ export default function SiteFooter() {
           </div>
         </div>
 
-        <div className="flex flex-col items-center justify-between gap-4 pt-8 text-xs text-white/50 md:flex-row">
+        <div className="flex flex-col items-center justify-between gap-4 pt-8 text-center text-xs text-white/50 md:flex-row md:text-left">
           <p>
             © {new Date().getFullYear()} Academia International School (AIS) —
             Grade School Division. All rights reserved.
           </p>
-          <div className="flex items-center gap-6">
+          <div className="flex flex-col items-center gap-3 sm:flex-row sm:flex-wrap sm:justify-center sm:gap-6">
             <span>Ministry of Education &amp; Higher Education Licensed (Qatar)</span>
             <a href="#contact" className="transition-colors hover:text-white">
               Privacy Policy

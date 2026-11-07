@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { sendTicketEmail } from "@/app/actions/sendTicketEmail";
 
 const FIELD =
-  "w-full rounded-2xl border border-white/50 bg-white/40 px-4 py-3 text-sm text-forest backdrop-blur-sm transition-colors placeholder:text-forest/60 focus:border-forest focus:bg-white/60 focus:outline-none focus:ring-1 focus:ring-forest";
+  "w-full min-w-0 rounded-2xl border border-white/50 bg-white/40 px-4 py-3 text-sm text-forest backdrop-blur-sm transition-colors placeholder:text-forest/60 focus:border-forest focus:bg-white/60 focus:outline-none focus:ring-1 focus:ring-forest";
 const LABEL =
   "mb-2 block text-xs font-semibold uppercase tracking-wider text-forest";
 

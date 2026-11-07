@@ -4,7 +4,7 @@ import { UNSPLASH } from "../lib/unsplash";
 export function AdmissionsForm() {
   return (
     <div className="mx-auto grid max-w-5xl grid-cols-1 items-start gap-6 md:grid-cols-2">
-      <div className="space-y-6 rounded-3xl border border-white/50 bg-white/40 p-7 shadow-xl backdrop-blur-md">
+      <div className="min-w-0 space-y-6 rounded-3xl border border-white/50 bg-white/40 p-5 shadow-xl backdrop-blur-md sm:p-7">
         <div className="flex items-center gap-4">
           <div className="relative h-16 w-16 shrink-0">
             <Image
@@ -71,7 +71,7 @@ export function AdmissionsForm() {
         </dl>
       </div>
 
-      <div className="space-y-3 rounded-3xl border border-white/50 bg-white/40 p-6 shadow-xl backdrop-blur-md">
+      <div className="min-w-0 space-y-3 rounded-3xl border border-white/50 bg-white/40 p-5 shadow-xl backdrop-blur-md sm:p-6">
         <h5 className="font-serif text-base font-bold text-forest">
           Tuition Breakdown (Annual)
         </h5>

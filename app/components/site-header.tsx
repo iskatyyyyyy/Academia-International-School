@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 /**
  * Transparent overlay navigation.
@@ -32,10 +32,62 @@ const NAV = [
 
 export default function SiteHeader() {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [isVisible, setIsVisible] = useState(true);
+  const [lastScrollY, setLastScrollY] = useState(0);
+  const [isHomeAdmissionFormActive, setIsHomeAdmissionFormActive] =
+    useState(false);
   const pathname = usePathname();
 
+  const isAdmissionFormActive =
+    pathname === "/admissions" ||
+    (pathname === "/" && isHomeAdmissionFormActive);
+
+  useEffect(() => {
+    if (pathname !== "/") return;
+
+    const formSection = document.getElementById("admissions");
+    if (!formSection) return;
+
+    // The homepage embeds the admissions form, so hide the redundant header
+    // links while the visitor is focused on filling it in.
+    const handleFocusIn = () => setIsHomeAdmissionFormActive(true);
+    const handleFocusOut = (event: FocusEvent) => {
+      const nextFocused = event.relatedTarget;
+      if (!(nextFocused instanceof Node) || !formSection.contains(nextFocused)) {
+        setIsHomeAdmissionFormActive(false);
+      }
+    };
+
+    formSection.addEventListener("focusin", handleFocusIn);
+    formSection.addEventListener("focusout", handleFocusOut);
+
+    return () => {
+      formSection.removeEventListener("focusin", handleFocusIn);
+      formSection.removeEventListener("focusout", handleFocusOut);
+    };
+  }, [pathname]);
+
+  useEffect(() => {
+    const handleScroll = () => {
+      const scrollY = window.scrollY;
+      if (scrollY < 50) {
+        setIsVisible(true);
+      } else if (scrollY > lastScrollY) {
+        setIsVisible(false);
+      } else if (scrollY < lastScrollY) {
+        setIsVisible(true);
+      }
+      setLastScrollY(scrollY);
+    };
+
+    window.addEventListener("scroll", handleScroll);
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, [lastScrollY]);
+
   return (
-    <header className="fixed left-0 top-0 z-50 flex w-full justify-center bg-transparent pb-2 pt-4">
+    <header
+      className={`fixed top-0 left-0 w-full z-50 transition-all duration-300 ease-in-out ${isVisible ? "translate-y-0 opacity-100" : "-translate-y-full opacity-0"} flex justify-center bg-transparent pb-2 pt-4`}
+    >
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-5 px-6">
         <Link
           href="/"
@@ -61,7 +113,9 @@ export default function SiteHeader() {
         </Link>
 
         <nav className="hidden shrink-0 items-center rounded-full border border-white/30 bg-white/40 px-2 py-1.5 shadow-sm backdrop-blur-md md:flex">
-          {NAV.map((item) => {
+          {NAV.filter(
+            (item) => !isAdmissionFormActive || item.id !== "admissions",
+          ).map((item) => {
             const isActive = pathname === item.href;
             return (
               <Link
@@ -80,26 +134,28 @@ export default function SiteHeader() {
           })}
         </nav>
 
-        <Link
-          href="/admissions"
-          className="hidden shrink-0 items-center gap-2 rounded-full bg-forest px-5 py-2.5 text-xs font-semibold text-white shadow-sm transition-all duration-300 hover:scale-[1.02] hover:bg-forest-hover hover:shadow-md lg:flex"
-        >
-          Enroll now
-          <svg
-            className="h-3.5 w-3.5"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-            aria-hidden="true"
+        {!isAdmissionFormActive && (
+          <Link
+            href="/admissions"
+            className="hidden shrink-0 items-center gap-2 rounded-full bg-forest px-5 py-2.5 text-xs font-semibold text-white shadow-sm transition-all duration-300 hover:scale-[1.02] hover:bg-forest-hover hover:shadow-md lg:flex"
           >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth="2.5"
-              d="M14 5l7 7m0 0l-7 7m7-7H3"
-            />
-          </svg>
-        </Link>
+            Enroll now
+            <svg
+              className="h-3.5 w-3.5"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth="2.5"
+                d="M14 5l7 7m0 0l-7 7m7-7H3"
+              />
+            </svg>
+          </Link>
+        )}
 
         <button
           type="button"
@@ -140,7 +196,9 @@ export default function SiteHeader() {
           id="mobile-nav"
           className="mx-6 mt-2 space-y-1 rounded-3xl bg-white/90 p-2 shadow-float backdrop-blur-xl md:hidden"
         >
-          {NAV.map((item) => {
+          {NAV.filter(
+            (item) => !isAdmissionFormActive || item.id !== "admissions",
+          ).map((item) => {
             const isActive = pathname === item.href;
             return (
               <Link

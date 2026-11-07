@@ -98,19 +98,19 @@ const PROGRAMS: readonly Program[] = [
     id: "shs",
     level: "Senior High School",
     image: "/ADM 10.jpg",
-    tagline: "Six Senior High School Strands",
+    tagline: "Six Specialized Senior High School Strands",
     description:
-      "Senior High School offers six strands: STEM, ABM, HUMSS, GAS, TVL-HE, and TVL-ICT.",
-    keyHighlights: ["STEM", "ABM", "HUMSS", "GAS", "TVL-HE", "TVL-ICT"],
+      "Senior High School offers six specialized strands, each blending academic rigour with practical, career-focused experience: STEM, ABM, HUMSS, GAS, TVL-HE, and TVL-ICT.",
+    keyHighlights: [
+      "Science, Technology, Engineering, and Mathematics (STEM) for future innovators and problem-solvers.",
+      "Accountancy, Business, and Management (ABM) for aspiring entrepreneurs and business leaders.",
+      "Humanities and Social Sciences (HUMSS) for future communicators, educators, and public servants.",
+      "General Academic Strand (GAS) for students who want a flexible, interdisciplinary pathway.",
+      "Technical-Vocational-Livelihood, Home Economics (TVL-HE) for careers in hospitality, culinary arts, and caregiving.",
+      "Technical-Vocational-Livelihood, Information and Communications Technology (TVL-ICT) for future developers, technicians, and digital specialists.",
+    ],
   },
 ];
-
-const ENRICHMENT_STATS = [
-  { value: "1:8", label: "Average Staff Ratio" },
-  { value: "100%", label: "Bilingual Support" },
-  { value: "24+", label: "After-school Clubs" },
-  { value: "IB PYP", label: "Candidate School" },
-] as const;
 
 function CheckIcon() {
   return (
@@ -192,13 +192,13 @@ export function ProgramsView() {
                     quality={75}
                     className="object-cover transition-transform duration-500 group-hover:scale-105"
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-black/10 to-transparent" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/45 to-transparent" />
                   <div className="absolute bottom-4 left-4 right-4 text-white">
-                    <h2 className="font-serif text-2xl font-bold tracking-tight drop-shadow-sm">
+                    <h2 className="font-serif text-2xl font-bold tracking-tight drop-shadow-xl">
                       {program.level}
                     </h2>
                     {program.tagline ? (
-                      <p className="text-xs font-medium text-emerald-200">
+                      <p className="text-xs font-medium text-emerald-200 drop-shadow-lg">
                         {program.tagline}
                       </p>
                     ) : null}
@@ -302,82 +302,6 @@ export function ProgramsView() {
           );
         })}
       </div>
-
-      {/* Enrichment banner */}
-      <section className="mt-14 rounded-3xl border border-white/50 bg-white/30 p-8 shadow-xl backdrop-blur-md sm:p-10">
-        <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
-          <div className="lg:col-span-8">
-            <span className="mb-3 inline-flex items-center gap-2 rounded-full border border-white/70 bg-white/60 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-forest backdrop-blur-sm">
-              Qatar Ministry of Education Aligned
-            </span>
-            <h2 className="text-balance font-serif text-2xl font-bold text-forest sm:text-3xl">
-              A Balanced Dual-Language &amp; International Standard
-            </h2>
-            <p className="mb-6 text-sm leading-relaxed text-forest sm:text-base">
-              Every student at Academia International School benefits from rigorous
-              international inquiry alongside immersive Arabic language acquisition,
-              Islamic values instruction, and Qatar cultural history designed to
-              foster proud global citizens.
-            </p>
-            <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-              {ENRICHMENT_STATS.map((stat) => (
-                <div
-                  key={stat.label}
-                  className="rounded-2xl border border-white/60 bg-white/40 p-3 text-center backdrop-blur-sm"
-                >
-                  <span className="block font-serif text-2xl font-bold text-forest">
-                    {stat.value}
-                  </span>
-                  <span className="text-[11px] font-medium text-forest/70">
-                    {stat.label}
-                  </span>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div className="flex flex-col justify-between rounded-2xl border border-white/60 bg-white/40 p-6 backdrop-blur-sm lg:col-span-4">
-            <div>
-              <h3 className="font-serif text-xl font-bold text-forest">
-                Have Admissions Questions?
-              </h3>
-              <p className="mb-4 text-xs leading-relaxed text-forest/70">
-                Connect with our Primary School Registrar to receive the
-                comprehensive 2025/2026 grade-level curriculum syllabi and book a
-                guided campus tour.
-              </p>
-            </div>
-            <div className="space-y-2">
-              <button
-                type="button"
-                className="flex w-full items-center justify-center gap-2 rounded-full bg-forest px-4 py-3 text-xs font-semibold text-white transition-all hover:bg-forest-hover"
-              >
-                <svg
-                  className="h-4 w-4"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                  aria-hidden="true"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth="2"
-                    d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
-                  />
-                </svg>
-                Download Full Curriculum PDF
-              </button>
-              <button
-                type="button"
-                className="flex w-full items-center justify-center gap-2 rounded-full border border-forest/30 bg-white/70 px-4 py-3 text-xs font-semibold text-forest backdrop-blur-sm transition-all hover:bg-white/90"
-              >
-                Schedule a Campus Walkthrough
-              </button>
-            </div>
-          </div>
-        </div>
-      </section>
 
       {activeModal ? (
         <div

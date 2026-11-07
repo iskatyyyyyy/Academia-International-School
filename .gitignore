@@ -38,6 +38,9 @@ yarn-error.log*
 /opencode.jsonc
 /.secrets/
 
+# PocketBase schema snapshots written by scripts/patch-admissions-collections.mjs
+/.pb-backups/
+
 # vercel
 .vercel
 

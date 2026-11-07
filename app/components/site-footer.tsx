@@ -3,7 +3,7 @@ import Image from "next/image";
 const EXPLORE = [
   { href: "#top", label: "Home Page" },
   { href: "#programs", label: "Programs" },
-  { href: "#enrollment", label: "Enrollment Roadmap" },
+  { href: "#admissions", label: "Enrollment Roadmap" },
   { href: "#campus", label: "Campus Gallery & Life" },
 ];
 

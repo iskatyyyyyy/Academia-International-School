@@ -3,6 +3,7 @@ import Image from "next/image";
 import MeshBackground from "../components/mesh-background";
 import SiteHeader from "../components/site-header";
 import SiteFooter from "../components/site-footer";
+import { ContactInquiryForm } from "../components/contact-inquiry-form";
 
 /**
  * Contact & Visit Us, ported from the Stitch export of
@@ -12,9 +13,8 @@ import SiteFooter from "../components/site-footer";
  * field labels, placeholders, and select options are verbatim from that export,
  * as is the inline SVG icon set.
  *
- * The export's form posted to `action="#"`. There is no mail or CRM endpoint
- * wired up in this project, so it stays a non-submitting form rather than
- * silently posting nowhere. Wire the action when a real handler exists.
+ * The inquiry form is a client component that submits to the `sendTicketEmail`
+ * server action (Resend confirmation + PocketBase `ais_inquiries` record).
  */
 
 export const metadata: Metadata = {
@@ -87,19 +87,6 @@ const DEPARTMENTS = [
   },
 ] as const;
 
-const DEPARTMENT_OPTIONS = [
-  { value: "admissions", label: "Admissions Desk (KG to Grade 6)" },
-  { value: "general", label: "General Campus Inquiry" },
-] as const;
-
-const GRADE_OPTIONS = [
-  { value: "", label: "Please select a grade entry cohort..." },
-  { value: "kg1", label: "Early Years (KG1 - Age 3 to 4)" },
-  { value: "kg2", label: "Kindergarten (KG2 - Age 4 to 5)" },
-  { value: "lower_primary", label: "Lower Primary (Grades 1 – 3)" },
-  { value: "upper_primary", label: "Upper Primary (Grades 4 – 6)" },
-] as const;
-
 const FACILITIES = [
   {
     icon: "pin",
@@ -130,10 +117,6 @@ const GLASS_PANEL =
   "rounded-3xl border border-white/50 bg-white/30 shadow-xl backdrop-blur-md";
 const GLASS_PILL =
   "inline-block rounded-full border border-white/60 bg-white/50 px-3 py-1 text-xs font-semibold text-forest backdrop-blur-sm";
-const FIELD =
-  "w-full rounded-2xl border border-white/50 bg-white/40 px-4 py-3 text-sm text-forest backdrop-blur-sm transition-colors placeholder:text-forest/60 focus:border-forest focus:bg-white/60 focus:outline-none focus:ring-1 focus:ring-forest";
-const LABEL =
-  "mb-2 block text-xs font-semibold uppercase tracking-wider text-forest";
 
 export default function ContactPage() {
   return (
@@ -238,131 +221,7 @@ export default function ContactPage() {
                   officer will respond within 24 business hours.
                 </p>
 
-                <form className="space-y-5">
-                  <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-                    <div>
-                      <label htmlFor="fullName" className={LABEL}>
-                        Parent / Guardian Name *
-                      </label>
-                      <input
-                        id="fullName"
-                        name="fullName"
-                        className={FIELD}
-                        placeholder="e.g. Fatima Al-Kuwari"
-                        type="text"
-                        required
-                      />
-                    </div>
-                    <div>
-                      <label htmlFor="emailAddress" className={LABEL}>
-                        Email Address *
-                      </label>
-                      <input
-                        id="emailAddress"
-                        name="emailAddress"
-                        className={FIELD}
-                        placeholder="name@domain.qa"
-                        type="email"
-                        required
-                      />
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-                    <div>
-                      <label htmlFor="phone" className={LABEL}>
-                        Mobile / WhatsApp (+974) *
-                      </label>
-                      <div className="relative">
-                        <span className="absolute inset-y-0 left-0 flex items-center pl-4 text-sm font-medium text-forest/70">
-                          +974
-                        </span>
-                        <input
-                          id="phone"
-                          name="phone"
-                          className={`${FIELD} pl-16`}
-                          placeholder="5500 0000"
-                          type="tel"
-                          required
-                        />
-                      </div>
-                    </div>
-                    <div>
-                      <label htmlFor="department" className={LABEL}>
-                        Inquiring Department *
-                      </label>
-                      <select
-                        id="department"
-                        name="department"
-                        className={FIELD}
-                        defaultValue="admissions"
-                      >
-                        {DEPARTMENT_OPTIONS.map((option) => (
-                          <option key={option.value} value={option.value}>
-                            {option.label}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                  </div>
-
-                  <div>
-                    <label htmlFor="gradeLevel" className={LABEL}>
-                      Child&apos;s Expected Grade Level (2025/26)
-                    </label>
-                    <select
-                      id="gradeLevel"
-                      name="gradeLevel"
-                      className={FIELD}
-                      defaultValue=""
-                    >
-                      {GRADE_OPTIONS.map((option) => (
-                        <option key={option.value} value={option.value}>
-                          {option.label}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div>
-                    <label htmlFor="message" className={LABEL}>
-                      Your Inquiry or Questions *
-                    </label>
-                    <textarea
-                      id="message"
-                      name="message"
-                      className={`${FIELD} resize-none`}
-                      placeholder="Tell us how we can assist your child's educational pathway or request specific tour dates..."
-                      rows={4}
-                      required
-                    />
-                  </div>
-
-                  <div className="flex items-start gap-3 pt-1">
-                    <input
-                      id="tourRequest"
-                      name="tourRequest"
-                      type="checkbox"
-                      className="mt-1 h-4 w-4 shrink-0 cursor-pointer rounded border-white/70 bg-white/40 text-forest focus:ring-forest"
-                    />
-                    <label
-                      htmlFor="tourRequest"
-                      className="cursor-pointer text-xs font-normal leading-normal tracking-normal text-forest/80"
-                    >
-                      I would also like to schedule an in-person campus
-                      walkthrough and classroom observation in Al Mamoura.
-                    </label>
-                  </div>
-
-                  <div className="pt-3">
-                    <button
-                      type="submit"
-                      className="inline-flex w-full items-center justify-center rounded-full bg-forest px-8 py-3.5 text-sm font-semibold text-white shadow-md transition-colors hover:bg-forest-hover sm:w-auto"
-                    >
-                      Submit Inquiry Message →
-                    </button>
-                  </div>
-                </form>
+                <ContactInquiryForm />
               </div>
             </div>
 

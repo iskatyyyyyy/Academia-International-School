@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Image from "next/image";
-import Link from "next/link";
 import MeshBackground from "../components/mesh-background";
 import SiteHeader from "../components/site-header";
 import SiteFooter from "../components/site-footer";
@@ -56,9 +55,6 @@ const FACULTY = [
 
 const CHECK_PATH =
   "M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z";
-const ARROW_PATH = "M14 5l7 7m0 0l-7 7m7-7H3";
-const DOWNLOAD_PATH =
-  "M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4";
 const PEOPLE_PATH =
   "M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z";
 
@@ -105,7 +101,7 @@ export default function AboutPage() {
                   citizens.
                 </p>
 
-                <div className="mb-8 space-y-4">
+                <div className="space-y-4">
                   {CORE_FEATURES.map((feature) => (
                     <div key={feature.title} className="flex items-start gap-3.5">
                       <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-white/70 bg-white/60 text-forest backdrop-blur-sm">
@@ -132,49 +128,6 @@ export default function AboutPage() {
                       </div>
                     </div>
                   ))}
-                </div>
-
-                <div className="flex flex-wrap items-center gap-3">
-                  <Link
-                    href="/#campus"
-                    className="inline-flex items-center gap-2 rounded-full bg-forest px-6 py-3 text-xs font-semibold uppercase tracking-wider text-white shadow transition-all hover:bg-forest-hover"
-                  >
-                    <span>Explore Campus Facilities</span>
-                    <svg
-                      className="h-3.5 w-3.5"
-                      fill="none"
-                      viewBox="0 0 24 24"
-                      stroke="currentColor"
-                      aria-hidden="true"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth="2"
-                        d={ARROW_PATH}
-                      />
-                    </svg>
-                  </Link>
-                  <a
-                    href="#prospectus"
-                    className="inline-flex items-center gap-2 rounded-full border border-forest/40 bg-white/60 px-6 py-3 text-xs font-semibold uppercase tracking-wider text-forest backdrop-blur-sm transition-all hover:bg-white/80"
-                  >
-                    <span>Download School Prospectus</span>
-                    <svg
-                      className="h-3.5 w-3.5"
-                      fill="none"
-                      viewBox="0 0 24 24"
-                      stroke="currentColor"
-                      aria-hidden="true"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth="2"
-                        d={DOWNLOAD_PATH}
-                      />
-                    </svg>
-                  </a>
                 </div>
               </div>
 

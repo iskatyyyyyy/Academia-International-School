@@ -6,40 +6,12 @@ import { ProgramsPanel } from "./components/programs-panel";
 import { GalleryCarousel } from "./components/gallery-carousel";
 import { HeroSlideshow } from "./components/hero-slideshow";
 import { AdmissionsForm } from "./components/admissions-form";
-import { ContactForm } from "./components/contact-form";
 
 const STATS = [
   { value: "1 : 8", label: "Teacher-Student Ratio" },
   { value: "35+", label: "Nationalities Represented" },
   { value: "100%", label: "Inquiry-Based Learning" },
   { value: "IB Primary", label: "Candidate School" },
-];
-
-const STEPS = [
-  {
-    step: "01",
-    title: "Online Application",
-    desc: "Submit student details, Qatar ID, and previous scholastic logs through our fast digital portal.",
-    time: "15 mins",
-  },
-  {
-    step: "02",
-    title: "Document Review",
-    desc: "Our academic registrar reviews transcripts, health records, and immunization records.",
-    time: "2 - 3 Days",
-  },
-  {
-    step: "03",
-    title: "Student Assessment",
-    desc: "A friendly, age-appropriate readiness session and campus tour with our grade leaders.",
-    time: "45 mins",
-  },
-  {
-    step: "04",
-    title: "Offer & Welcome",
-    desc: "Official seat offer extended, orientation pack issued, and uniform fitting scheduled.",
-    time: "Within 5 Days",
-  },
 ];
 
 const ArrowRight = (
@@ -98,7 +70,7 @@ export default function Home() {
               </p>
               <div className="flex flex-wrap items-center justify-center gap-4 pt-1">
                 <a
-                  href="#enrollment"
+                  href="#admissions"
                   className="flex items-center gap-2 rounded-full bg-forest px-8 py-3.5 text-sm font-semibold text-white shadow-md transition hover:scale-105 hover:bg-forest-hover"
                 >
                   Begin Enrollment
@@ -136,71 +108,9 @@ export default function Home() {
           <ProgramsPanel
             heading="Our Programs"
             kicker="Academic Pathways"
-            detailsHref="#enrollment"
-            ctaHref="#enrollment"
+            detailsHref="#admissions"
+            ctaHref="#admissions"
           />
-
-          {/* Enrollment journey */}
-          <section
-            id="enrollment"
-            className="scroll-mt-24 space-y-10 rounded-3xl border border-white/50 bg-white/40 p-8 shadow-xl backdrop-blur-md md:p-12"
-          >
-            <div className="max-w-2xl">
-              <span className="rounded-full bg-forest/10 px-3 py-1 text-xs font-semibold text-forest">
-                Enrolling for Academic Year 2025 - 2026
-              </span>
-              <h2 className="mt-3 text-balance font-serif text-3xl font-bold text-forest md:text-4xl">
-                A Transparent, Supportive Enrollment Journey
-              </h2>
-              <p className="mt-2 text-sm text-forest/70">
-                We believe admissions should be an encouraging introduction to our
-                community. Four gentle steps to joining AIS Doha.
-              </p>
-            </div>
-
-            <ol className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-              {STEPS.map((item, index) => (
-                <li
-                  key={item.step}
-                  className="flex flex-col justify-between rounded-2xl border border-white/40 bg-white/25 p-6"
-                >
-                  <div>
-                    <div className="mb-4 flex items-center justify-between">
-                      <span className="flex h-10 w-10 items-center justify-center rounded-full bg-forest font-serif text-sm font-bold text-white">
-                        {item.step}
-                      </span>
-                      <span className="rounded-full border border-forest/15 bg-white/50 px-2.5 py-0.5 text-[11px] font-semibold text-forest">
-                        {item.time}
-                      </span>
-                    </div>
-                    <h3 className="mb-2 font-serif text-lg font-bold text-forest">
-                      {item.title}
-                    </h3>
-                    <p className="text-xs leading-relaxed text-forest/70">
-                      {item.desc}
-                    </p>
-                  </div>
-                  <p className="pt-4 text-xs font-semibold text-forest">
-                    Step {index + 1} of {STEPS.length}
-                  </p>
-                </li>
-              ))}
-            </ol>
-
-            <div className="flex flex-col items-center justify-between gap-4 border-t border-forest/10 pt-6 sm:flex-row">
-              <p className="text-xs text-forest/70">
-                Need personalized advice? Our admissions counselors are ready via
-                phone and WhatsApp.
-              </p>
-              <a
-                href="#contact"
-                className="flex items-center gap-2 rounded-full bg-forest px-6 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:bg-forest-hover"
-              >
-                Start Step 1 Now
-                {ArrowRight}
-              </a>
-            </div>
-          </section>
 
           {/* Campus highlights */}
           <section id="campus" className="scroll-mt-24 space-y-6">
@@ -224,35 +134,85 @@ export default function Home() {
             <GalleryCarousel />
           </section>
 
-          <section id="admissions" className="scroll-mt-24 space-y-8">
-            <div className="mx-auto max-w-4xl space-y-3 rounded-3xl border border-white/50 bg-white/40 p-8 text-center shadow-xl backdrop-blur-md md:p-10">
-              <span className="rounded-full bg-forest/10 px-4 py-1.5 text-xs font-semibold text-forest">
-                Academic Year 2025/2026 Admissions
-              </span>
-              <h2 className="text-balance font-serif text-3xl font-bold text-forest md:text-4xl">
-                Start Your Child&apos;s Application
-              </h2>
-              <p className="mx-auto max-w-xl text-sm text-forest/70">
-                Please complete our 3-step preliminary registration form.
-                Applications are evaluated on a rolling basis.
-              </p>
-            </div>
+          <section id="admissions" className="scroll-mt-24">
             <AdmissionsForm />
           </section>
 
-          <section id="contact" className="scroll-mt-24 space-y-8">
-            <div className="mx-auto max-w-4xl space-y-3 text-center">
-              <span className="inline-flex rounded-full bg-forest/10 px-4 py-1.5 text-xs font-semibold text-forest">
-                Get in Touch
-              </span>
-              <h2 className="text-balance font-serif text-2xl font-bold text-forest md:text-3xl">
-                Send a Message to AIS Administration
-              </h2>
-              <p className="mt-1 text-xs text-forest/70">
-                We respond to all online inquiries within one business day.
-              </p>
+          <section id="contact" className="scroll-mt-24">
+            <div className="overflow-hidden rounded-3xl border border-white/50 bg-white/40 shadow-xl backdrop-blur-md">
+              <div className="grid grid-cols-1 lg:grid-cols-12">
+                <div className="space-y-5 p-8 md:p-10 lg:col-span-7">
+                  <span className="inline-flex rounded-full bg-forest/10 px-4 py-1.5 text-xs font-semibold text-forest">
+                    Get in Touch
+                  </span>
+                  <div className="space-y-2">
+                    <h2 className="text-balance font-serif text-2xl font-bold text-forest md:text-3xl">
+                      Connect with AIS Administration
+                    </h2>
+                    <p className="max-w-xl text-sm leading-relaxed text-forest/70">
+                      Our Al Mamoura administration team is available for
+                      admissions guidance, campus visits, and general enquiries.
+                    </p>
+                  </div>
+
+                  <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div className="rounded-2xl border border-white/60 bg-white/40 p-4">
+                      <dt className="text-[11px] font-bold uppercase tracking-wider text-forest/60">
+                        Visit
+                      </dt>
+                      <dd className="mt-1 text-xs leading-relaxed text-forest">
+                        Bldg. 25, Street 623, Zone 43, Ahmed Bin Hazem St. Al
+                        Mamoura, Doha, Qatar
+                      </dd>
+                    </div>
+                    <div className="rounded-2xl border border-white/60 bg-white/40 p-4">
+                      <dt className="text-[11px] font-bold uppercase tracking-wider text-forest/60">
+                        Call
+                      </dt>
+                      <dd className="mt-1 text-xs font-semibold text-forest">
+                        +974 3060 3366
+                      </dd>
+                      <dt className="mt-3 text-[11px] font-bold uppercase tracking-wider text-forest/60">
+                        Email
+                      </dt>
+                      <dd className="mt-1 text-xs font-semibold text-forest">
+                        info@academiaedu.org
+                      </dd>
+                    </div>
+                    <div className="rounded-2xl border border-white/60 bg-white/40 p-4 sm:col-span-2">
+                      <dt className="text-[11px] font-bold uppercase tracking-wider text-forest/60">
+                        Office hours
+                      </dt>
+                      <dd className="mt-1 text-xs text-forest">
+                        Sunday – Thursday, 7:30 AM – 3:30 PM (AST)
+                      </dd>
+                    </div>
+                  </dl>
+                </div>
+
+                <div className="flex flex-col justify-between gap-6 border-t border-white/60 bg-forest p-8 text-white lg:col-span-5 lg:border-l lg:border-t-0 md:p-10">
+                  <div className="space-y-3">
+                    <span className="inline-flex rounded-full border border-white/20 bg-white/10 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-emerald-100">
+                      Contact Directory
+                    </span>
+                    <h3 className="font-serif text-2xl font-bold leading-snug">
+                      Prefer to speak with a person?
+                    </h3>
+                    <p className="text-sm leading-relaxed text-white/75">
+                      Reach the right department directly, including admissions,
+                      academic coordination, finance, and campus tours.
+                    </p>
+                  </div>
+                  <Link
+                    href="/contact"
+                    className="inline-flex items-center justify-center gap-2 rounded-full bg-white px-6 py-3.5 text-sm font-semibold text-forest shadow-sm transition hover:bg-emerald-50"
+                  >
+                    View Contact Details
+                    {ArrowRight}
+                  </Link>
+                </div>
+              </div>
             </div>
-            <ContactForm />
           </section>
         </div>
       </main>

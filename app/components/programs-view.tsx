@@ -1,116 +1,20 @@
 "use client";
 
 import Image from "next/image";
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
-/**
- * Programs view, ported from the Stitch export of
- * "Academia International School - Programs Page".
- *
- * The four levels are the school's own list. Fields that are not yet supplied
- * (tagline, description, badges, highlights, schedule, cohort) are optional and
- * render nothing rather than a placeholder claim.
- */
+import { stripHtml } from "../lib/pocketbase/utils";
+import {
+  FALLBACK_PROGRAMS,
+  type AcademicProgram,
+} from "../lib/programs/pocketbase";
 
-const FILTERS = [
-  "All",
+const DEFAULT_LEVELS = [
   "Kindergarten",
   "Grade School",
   "Junior High School",
   "Senior High School",
 ] as const;
-
-type Filter = (typeof FILTERS)[number];
-
-type Program = {
-  id: string;
-  level: string;
-  image: string;
-  tagline?: string;
-  description?: string;
-  badges?: readonly string[];
-  keyHighlights?: readonly string[];
-  classTime?: string;
-  capacity?: string;
-};
-
-const PROGRAMS: readonly Program[] = [
-  {
-    id: "kg",
-    level: "Kindergarten",
-    image: "/ADM 8.jpg",
-    tagline: "Early Wonder & Foundational Play",
-    description:
-      "A nurturing, inquiry-driven environment integrating Montessori sensory principles with joyful guided play, building self-confidence, phonics mastery, and bilingual empathy from day one.",
-    badges: [
-      "Small Class Sizes",
-      "1:7 Teacher Ratio",
-      "Montessori Sensory",
-      "Bilingual Immersion",
-    ],
-    keyHighlights: [
-      "Guided Phonics & Early Literacy Discovery",
-      "Hands-on Numeracy & Tactile Math Kits",
-      "Conversational Modern Standard Arabic",
-      "Motor Skills, Expressive Art & Garden Lab",
-    ],
-    classTime: "7:30 AM – 1:00 PM",
-    capacity: "Max 14 students per homeroom",
-  },
-  {
-    id: "gs",
-    level: "Grade School",
-    image: "/ADM 9.jpg",
-    tagline: "Inquiry, Core Literacy & Discovery",
-    description:
-      "Building reading fluency and mathematical reasoning through collaborative scientific investigations, project-based inquiry, computational robotics, debate, and student leadership.",
-    badges: [
-      "Small Class Sizes",
-      "Singapore Math",
-      "STEM & Robotics Lab",
-      "Leadership Incubator",
-    ],
-    keyHighlights: [
-      "Structured Cambridge English & Literature",
-      "Concrete-Pictorial-Abstract Math Foundations",
-      "Integrated Environmental & Earth Sciences",
-      "Algorithm Design & Scratch Coding Lab",
-      "Junior Toastmasters & Public Speaking",
-    ],
-  },
-  {
-    id: "jhs",
-    level: "Junior High School",
-    image: "/ADM 10.jpg",
-    tagline: "Strong Foundations for Senior High & Beyond",
-    description:
-      "The Junior High School Program provides students with a strong academic foundation, essential life skills, and personal development to prepare them for Senior High School and future success.",
-    keyHighlights: [
-      "Advanced English, Literature & Research Writing",
-      "Algebra, Geometry & Scientific Inquiry",
-      "Integrated Sciences with Laboratory Investigations",
-      "Arabic Language, Islamic Studies & Qatar History",
-      "Critical Thinking, Debate & Student Leadership",
-      "Digital Literacy, Coding & Robotics",
-    ],
-  },
-  {
-    id: "shs",
-    level: "Senior High School",
-    image: "/ADM 10.jpg",
-    tagline: "Six Specialized Senior High School Strands",
-    description:
-      "Senior High School offers six specialized strands, each blending academic rigour with practical, career-focused experience: STEM, ABM, HUMSS, GAS, TVL-HE, and TVL-ICT.",
-    keyHighlights: [
-      "Science, Technology, Engineering, and Mathematics (STEM) for future innovators and problem-solvers.",
-      "Accountancy, Business, and Management (ABM) for aspiring entrepreneurs and business leaders.",
-      "Humanities and Social Sciences (HUMSS) for future communicators, educators, and public servants.",
-      "General Academic Strand (GAS) for students who want a flexible, interdisciplinary pathway.",
-      "Technical-Vocational-Livelihood, Home Economics (TVL-HE) for careers in hospitality, culinary arts, and caregiving.",
-      "Technical-Vocational-Livelihood, Information and Communications Technology (TVL-ICT) for future developers, technicians, and digital specialists.",
-    ],
-  },
-];
 
 function CheckIcon() {
   return (
@@ -120,15 +24,47 @@ function CheckIcon() {
   );
 }
 
+type ProgramsViewProps = {
+  programs?: readonly AcademicProgram[];
+};
+
 /** Programs view body. Client-side only for the filter and modal state. */
-export function ProgramsView() {
-  const [selectedTrack, setSelectedTrack] = useState<Filter>("All");
-  const [activeModal, setActiveModal] = useState<Program | null>(null);
+export function ProgramsView({
+  programs = FALLBACK_PROGRAMS,
+}: ProgramsViewProps) {
+  const items = programs.length > 0 ? programs : FALLBACK_PROGRAMS;
+
+  const [selectedTrack, setSelectedTrack] = useState<string>("All");
+  const [activeModal, setActiveModal] = useState<AcademicProgram | null>(null);
+
+  const filters = useMemo(() => {
+    const present = new Set(
+      items.map((program) => program.level.trim()).filter(Boolean),
+    );
+    const orderedDefaults = DEFAULT_LEVELS.filter((level) =>
+      present.has(level),
+    );
+    const extras = [...present].filter(
+      (level) => !(DEFAULT_LEVELS as readonly string[]).includes(level),
+    );
+    return ["All", ...orderedDefaults, ...extras];
+  }, [items]);
+
+  useEffect(() => {
+    if (!activeModal) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setActiveModal(null);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [activeModal]);
 
   const visible =
     selectedTrack === "All"
-      ? PROGRAMS
-      : PROGRAMS.filter((program) => program.level === selectedTrack);
+      ? items
+      : items.filter((program) => program.level === selectedTrack);
 
   return (
     <>
@@ -146,7 +82,7 @@ export function ProgramsView() {
         </p>
 
         <div className="mt-8 flex flex-wrap items-center justify-center gap-2.5">
-          {FILTERS.map((filter) => (
+          {filters.map((filter) => (
             <button
               key={filter}
               type="button"
@@ -166,15 +102,18 @@ export function ProgramsView() {
 
       <div className="mt-10 grid grid-cols-1 items-stretch gap-6 sm:mt-14 md:mt-16 md:grid-cols-2 md:gap-8">
         {visible.map((program) => {
+          const cleanDescription = program.description
+            ? stripHtml(program.description)
+            : "";
           const hasDetails = Boolean(
-            program.badges ||
-              program.description ||
-              program.keyHighlights ||
+            program.badges?.length ||
+              cleanDescription ||
+              program.keyHighlights?.length ||
               program.classTime ||
               program.capacity,
           );
           const hasModal = Boolean(
-            program.description || program.keyHighlights,
+            cleanDescription || program.keyHighlights?.length,
           );
 
           return (
@@ -186,16 +125,21 @@ export function ProgramsView() {
                 <div className="relative h-48 w-full overflow-hidden bg-sage-bg sm:h-56 md:h-64">
                   <Image
                     src={program.image}
-                    alt={program.level}
+                    alt={program.alt || program.title}
                     fill
                     sizes="(min-width: 768px) 50vw, 100vw"
                     quality={75}
                     className="object-cover transition-transform duration-500 group-hover:scale-105"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/45 to-transparent" />
+                  {program.ageRange ? (
+                    <span className="absolute right-4 top-4 rounded-full border border-white/30 bg-black/40 px-3 py-1 text-[11px] font-semibold text-white backdrop-blur-md">
+                      {program.ageRange}
+                    </span>
+                  ) : null}
                   <div className="absolute bottom-4 left-4 right-4 text-white">
                     <h2 className="font-serif text-2xl font-bold tracking-tight drop-shadow-xl">
-                      {program.level}
+                      {program.title}
                     </h2>
                     {program.tagline ? (
                       <p className="text-xs font-medium text-emerald-200 drop-shadow-lg">
@@ -207,7 +151,7 @@ export function ProgramsView() {
 
                 {hasDetails ? (
                   <div className="p-5 sm:p-7">
-                    {program.badges ? (
+                    {program.badges && program.badges.length > 0 ? (
                       <div className="mb-5 flex flex-wrap gap-1.5">
                         {program.badges.map((badge) => (
                           <span
@@ -220,13 +164,14 @@ export function ProgramsView() {
                       </div>
                     ) : null}
 
-                    {program.description ? (
+                    {cleanDescription ? (
                       <p className="mb-6 text-sm leading-relaxed text-forest">
-                        {program.description}
+                        {cleanDescription}
                       </p>
                     ) : null}
 
-                    {program.keyHighlights ? (
+                    {program.keyHighlights &&
+                    program.keyHighlights.length > 0 ? (
                       <div className="mb-5 border-t border-white/60 pt-5">
                         <span className="mb-3 block text-[11px] font-bold uppercase tracking-wider text-forest/70">
                           Core Learning Highlights
@@ -238,7 +183,7 @@ export function ProgramsView() {
                               className="flex items-start gap-2.5 text-xs leading-snug text-forest sm:text-sm"
                             >
                               <CheckIcon />
-                              <span>{highlight}</span>
+                              <span>{stripHtml(highlight)}</span>
                             </li>
                           ))}
                         </ul>
@@ -280,7 +225,7 @@ export function ProgramsView() {
                     onClick={() => setActiveModal(program)}
                     className="flex w-full items-center justify-center gap-2 rounded-full bg-forest px-6 py-3.5 text-sm font-medium text-white shadow-sm transition-all hover:bg-forest-hover hover:shadow-md"
                   >
-                    Explore {program.level} Curriculum
+                    Explore {program.title} Curriculum
                     <svg
                       className="h-4 w-4 transition-transform group-hover:translate-x-1"
                       fill="none"
@@ -308,11 +253,11 @@ export function ProgramsView() {
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
           role="dialog"
           aria-modal="true"
-          aria-label={`${activeModal.level} curriculum`}
+          aria-label={`${activeModal.title} curriculum`}
           onClick={() => setActiveModal(null)}
         >
           <div
-            className="relative w-full max-w-lg rounded-3xl border border-white/60 bg-white/90 p-6 shadow-2xl backdrop-blur-xl md:p-8"
+            className="relative max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-3xl border border-white/60 bg-white/90 p-6 shadow-2xl backdrop-blur-xl md:p-8"
             onClick={(event) => event.stopPropagation()}
           >
             <button
@@ -323,15 +268,21 @@ export function ProgramsView() {
             >
               ✕
             </button>
-            <h2 className="font-serif text-2xl font-bold text-forest md:text-3xl">
-              {activeModal.level} Curriculum
+            <h2 className="pr-8 font-serif text-2xl font-bold text-forest md:text-3xl">
+              {activeModal.title} Curriculum
             </h2>
-            {activeModal.description ? (
-              <p className="mb-6 text-sm text-forest">
-                {activeModal.description}
+            {activeModal.ageRange ? (
+              <p className="mb-3 mt-1 text-xs font-semibold uppercase tracking-wider text-forest/70">
+                {activeModal.ageRange}
               </p>
             ) : null}
-            {activeModal.keyHighlights ? (
+            {activeModal.description ? (
+              <p className="mb-6 text-sm text-forest">
+                {stripHtml(activeModal.description)}
+              </p>
+            ) : null}
+            {activeModal.keyHighlights &&
+            activeModal.keyHighlights.length > 0 ? (
               <div className="mb-6 space-y-3">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-forest/70">
                   Program Details
@@ -342,7 +293,7 @@ export function ProgramsView() {
                     className="flex items-center gap-2 rounded-xl border border-white/60 bg-white/50 p-2.5 text-sm text-forest backdrop-blur-sm"
                   >
                     <span className="h-2 w-2 shrink-0 rounded-full bg-forest" />
-                    <span>{highlight}</span>
+                    <span>{stripHtml(highlight)}</span>
                   </div>
                 ))}
               </div>

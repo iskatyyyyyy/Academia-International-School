@@ -1,5 +1,34 @@
 import type { NextConfig } from "next";
 
+function pocketBaseRemotePattern():
+  | {
+      protocol: "http" | "https";
+      hostname: string;
+      port: string;
+      pathname: string;
+    }
+  | null {
+  const raw =
+    process.env.NEXT_PUBLIC_POCKETBASE_URL?.trim() ||
+    process.env.POCKETBASE_URL?.trim();
+  if (!raw) return null;
+
+  try {
+    const parsed = new URL(raw);
+    const protocol = parsed.protocol === "http:" ? "http" : "https";
+    return {
+      protocol,
+      hostname: parsed.hostname,
+      port: parsed.port,
+      pathname: "/api/files/**",
+    };
+  } catch {
+    return null;
+  }
+}
+
+const configuredPocketBasePattern = pocketBaseRemotePattern();
+
 const nextConfig: NextConfig = {
   images: {
     // The default loader. A custom `loaderFile` previously rewrote bare
@@ -34,6 +63,34 @@ const nextConfig: NextConfig = {
         hostname: "lh3.googleusercontent.com",
         port: "",
         pathname: "/aida/*",
+      },
+      {
+        // PocketHost file uploads for dynamic AIS collections (`ais_events`,
+        // `ais_programs`, etc.).
+        protocol: "https",
+        hostname: "academia-international-db.pockethost.io",
+        port: "",
+        pathname: "/api/files/**",
+      },
+      {
+        protocol: "https",
+        hostname: "**.pockethost.io",
+        port: "",
+        pathname: "/api/files/**",
+      },
+      ...(configuredPocketBasePattern ? [configuredPocketBasePattern] : []),
+      {
+        // Automatic YouTube thumbnails for `ais_events` video cards.
+        protocol: "https",
+        hostname: "img.youtube.com",
+        port: "",
+        pathname: "/vi/**",
+      },
+      {
+        protocol: "https",
+        hostname: "i.ytimg.com",
+        port: "",
+        pathname: "/vi/**",
       },
     ],
     // Next 16 defaults to [75]; the loader requests 75, so this is just explicit.

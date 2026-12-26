@@ -1,54 +1,16 @@
 import Image from "next/image";
 
+import { stripHtml } from "../lib/pocketbase/utils";
+import {
+  FALLBACK_PROGRAMS,
+  type AcademicProgram,
+} from "../lib/programs/pocketbase";
+
 /**
- * Program content for the home page panel and the standalone view.
- *
- * Copy and data live here rather than in the view so Home and /programs render
- * the same pathways from one source and cannot drift apart.
+ * Program content for the home page panel, backed by PocketBase `ais_programs`
+ * with safe fallback to the curated local pathways so Home and /programs stay
+ * synchronized.
  */
-type Program = {
-  image: string;
-  alt: string;
-  title: string;
-  body?: string;
-  tags?: readonly string[];
-  cta: string;
-};
-
-const PROGRAMS: readonly Program[] = [
-  {
-    image: "/ADM 8.jpg",
-    alt: "Kindergarten children at play",
-    title: "Kindergarten",
-    body: "Structured play-based learning that awakens phonics, early numeracy, emotional regulation, and joyful social collaboration in a warm, welcoming setting.",
-    tags: ["Sensory Play", "Arabic Foundations"],
-    cta: "Explore Kindergarten",
-  },
-  {
-    image: "/ADM 9.jpg",
-    alt: "Students working together",
-    title: "Grade School",
-    body: "Building reading fluency and mathematical reasoning through collaborative scientific investigations, project-based inquiry, computational robotics, debate, and student leadership.",
-    tags: ["Guided Literacy", "STEM Discovery", "Research & Debate"],
-    cta: "Explore Grade School",
-  },
-  {
-    image: "/ADM 10.jpg",
-    alt: "Students in a science classroom",
-    title: "Junior High School",
-    body: "The Junior High School Program provides students with a strong academic foundation, essential life skills, and personal development to prepare them for Senior High School and future success.",
-    cta: "Explore Junior High School",
-  },
-  {
-    image: "/ADM 10.jpg",
-    alt: "Students working together at classroom desks",
-    title: "Senior High School",
-    body: "Senior High School offers six strands: STEM, ABM, HUMSS, GAS, TVL-HE, and TVL-ICT.",
-    tags: ["STEM", "ABM", "HUMSS", "GAS", "TVL-HE", "TVL-ICT"],
-    cta: "Explore Senior High School",
-  },
-];
-
 type ProgramsPanelProps = {
   /**
    * Section heading. Omit when the owning view already renders an h1 for this
@@ -57,10 +19,12 @@ type ProgramsPanelProps = {
   heading?: string;
   /** Omit the eyebrow; the standalone view leads with its own h1 instead. */
   kicker?: string;
-  /** Trailing "details" link, e.g. /#enrollment. */
+  /** Trailing "details" link, e.g. /programs or /#enrollment. */
   detailsHref: string;
   /** Destination for every card CTA. */
   ctaHref: string;
+  /** Dynamic programs fetched from PocketBase `ais_programs`. */
+  programs?: readonly AcademicProgram[];
 };
 
 export function ProgramsPanel({
@@ -68,7 +32,9 @@ export function ProgramsPanel({
   kicker,
   detailsHref,
   ctaHref,
+  programs = FALLBACK_PROGRAMS,
 }: ProgramsPanelProps) {
+  const items = programs.length > 0 ? programs : FALLBACK_PROGRAMS;
   const hasHeader = Boolean(heading || kicker);
 
   return (
@@ -111,53 +77,65 @@ export function ProgramsPanel({
       ) : null}
 
       <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 sm:gap-8 xl:grid-cols-4">
-        {PROGRAMS.map((program) => (
-          <article
-            key={program.title}
-            className="group flex min-w-0 flex-col justify-between rounded-3xl border border-white/50 bg-white/30 p-6 shadow-xl backdrop-blur-md transition-shadow hover:shadow-glass-lift sm:p-8"
-          >
-            <div className="space-y-4">
-              <div className="relative mb-5 h-48 overflow-hidden rounded-2xl border border-white/40">
-                <Image
-                  src={program.image}
-                  alt={program.alt}
-                  fill
-                  sizes="(min-width: 1280px) 300px, (min-width: 640px) 45vw, 100vw"
-                  quality={75}
-                  className="object-cover transition-transform duration-500 group-hover:scale-105"
-                />
+        {items.map((program) => {
+          const previewText = stripHtml(
+            program.summary || program.description || "",
+          );
+          const previewTags = program.badges?.slice(0, 6);
+
+          return (
+            <article
+              key={program.id}
+              className="group flex min-w-0 flex-col justify-between rounded-3xl border border-white/50 bg-white/30 p-6 shadow-xl backdrop-blur-md transition-shadow hover:shadow-glass-lift sm:p-8"
+            >
+              <div className="space-y-4">
+                <div className="relative mb-5 h-48 overflow-hidden rounded-2xl border border-white/40">
+                  <Image
+                    src={program.image}
+                    alt={program.alt || program.title}
+                    fill
+                    sizes="(min-width: 1280px) 300px, (min-width: 640px) 45vw, 100vw"
+                    quality={75}
+                    className="object-cover transition-transform duration-500 group-hover:scale-105"
+                  />
+                  {program.ageRange ? (
+                    <span className="absolute right-3 top-3 rounded-full border border-white/30 bg-black/45 px-2.5 py-0.5 text-[10px] font-semibold text-white backdrop-blur-md">
+                      {program.ageRange}
+                    </span>
+                  ) : null}
+                </div>
+                <h3 className="font-serif text-2xl font-bold text-forest">
+                  {program.title}
+                </h3>
+                {previewText ? (
+                  <p className="text-sm leading-relaxed text-forest">
+                    {previewText}
+                  </p>
+                ) : null}
+                {previewTags && previewTags.length > 0 ? (
+                  <ul className="flex flex-wrap gap-2 pt-2">
+                    {previewTags.map((tag) => (
+                      <li
+                        key={tag}
+                        className="rounded-full border border-white/70 bg-white/60 px-2.5 py-1 text-xs font-semibold text-forest backdrop-blur-sm"
+                      >
+                        {tag}
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
               </div>
-              <h3 className="font-serif text-2xl font-bold text-forest">
-                {program.title}
-              </h3>
-              {program.body ? (
-                <p className="text-sm leading-relaxed text-forest">
-                  {program.body}
-                </p>
-              ) : null}
-              {program.tags ? (
-                <ul className="flex flex-wrap gap-2 pt-2">
-                  {program.tags.map((tag) => (
-                    <li
-                      key={tag}
-                      className="rounded-full border border-white/70 bg-white/60 px-2.5 py-1 text-xs font-semibold text-forest backdrop-blur-sm"
-                    >
-                      {tag}
-                    </li>
-                  ))}
-                </ul>
-              ) : null}
-            </div>
-            <div className="pt-6">
-              <a
-                href={ctaHref}
-                className="flex w-full items-center justify-center gap-1.5 rounded-full bg-forest py-2.5 text-xs font-semibold text-white transition hover:bg-forest-hover"
-              >
-                {program.cta}
-              </a>
-            </div>
-          </article>
-        ))}
+              <div className="pt-6">
+                <a
+                  href={ctaHref}
+                  className="flex w-full items-center justify-center gap-1.5 rounded-full bg-forest py-2.5 text-xs font-semibold text-white transition hover:bg-forest-hover"
+                >
+                  {program.cta}
+                </a>
+              </div>
+            </article>
+          );
+        })}
       </div>
     </section>
   );

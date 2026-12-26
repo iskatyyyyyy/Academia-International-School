@@ -3,6 +3,9 @@ import MeshBackground from "../components/mesh-background";
 import SiteHeader from "../components/site-header";
 import SiteFooter from "../components/site-footer";
 import { ProgramsView } from "../components/programs-view";
+import { fetchPrograms } from "../lib/programs/pocketbase";
+
+export const revalidate = 60;
 
 export const metadata: Metadata = {
   title: "Programs | Academia International School",
@@ -10,7 +13,9 @@ export const metadata: Metadata = {
     "Explore the Kindergarten, Grade School, Junior High School, and Senior High School pathways at Academia International School in Doha — curriculum, class times, and cohort details.",
 };
 
-export default function ProgramsPage() {
+export default async function ProgramsPage() {
+  const programs = await fetchPrograms();
+
   return (
     <>
       <MeshBackground />
@@ -18,7 +23,7 @@ export default function ProgramsPage() {
 
       <main className="flex-1 pt-28 md:pt-36">
         <div className="mx-auto max-w-7xl px-5 pb-24 sm:px-6 md:pb-32">
-          <ProgramsView />
+          <ProgramsView programs={programs} />
         </div>
       </main>
 

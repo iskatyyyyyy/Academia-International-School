@@ -6,6 +6,9 @@ import { ProgramsPanel } from "./components/programs-panel";
 import { GalleryCarousel } from "./components/gallery-carousel";
 import { HeroSlideshow } from "./components/hero-slideshow";
 import { AdmissionsForm } from "./components/admissions-form";
+import { fetchPrograms } from "./lib/programs/pocketbase";
+
+export const revalidate = 60;
 
 const STATS = [
   { value: "1 : 8", label: "Teacher-Student Ratio" },
@@ -31,7 +34,9 @@ const ArrowRight = (
   </svg>
 );
 
-export default function Home() {
+export default async function Home() {
+  const programs = await fetchPrograms();
+
   return (
     <>
       <MeshBackground />
@@ -108,8 +113,9 @@ export default function Home() {
           <ProgramsPanel
             heading="Our Programs"
             kicker="Academic Pathways"
-            detailsHref="#admissions"
+            detailsHref="/programs"
             ctaHref="#admissions"
+            programs={programs}
           />
 
           {/* Campus highlights */}

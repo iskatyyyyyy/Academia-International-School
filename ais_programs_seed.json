@@ -1,0 +1,100 @@
+[
+  {
+    "title": "Kindergarten",
+    "level": "Kindergarten",
+    "age_range": "Pre-KG – KG2",
+    "tagline": "Early Wonder & Foundational Play",
+    "description": "A nurturing, inquiry-driven environment integrating Montessori sensory principles with joyful guided play, building self-confidence, phonics mastery, and bilingual empathy from day one.",
+    "summary": "Structured play-based learning that awakens phonics, early numeracy, emotional regulation, and joyful social collaboration in a warm, welcoming setting.",
+    "badges": [
+      "Small Class Sizes",
+      "1:7 Teacher Ratio",
+      "Montessori Sensory",
+      "Bilingual Immersion"
+    ],
+    "highlights": [
+      "Guided Phonics & Early Literacy Discovery",
+      "Hands-on Numeracy & Tactile Math Kits",
+      "Conversational Modern Standard Arabic",
+      "Motor Skills, Expressive Art & Garden Lab"
+    ],
+    "class_time": "7:30 AM – 1:00 PM",
+    "capacity": "Max 14 students per homeroom",
+    "image": "/ADM 8.jpg",
+    "order": 1
+  },
+  {
+    "title": "Grade School",
+    "level": "Grade School",
+    "age_range": "Grades 1 – 6",
+    "tagline": "Inquiry, Core Literacy & Discovery",
+    "description": "Building reading fluency and mathematical reasoning through collaborative scientific investigations, project-based inquiry, computational robotics, debate, and student leadership.",
+    "summary": "Building reading fluency and mathematical reasoning through collaborative scientific investigations, project-based inquiry, computational robotics, debate, and student leadership.",
+    "badges": [
+      "Small Class Sizes",
+      "Singapore Math",
+      "STEM & Robotics Lab",
+      "Leadership Incubator"
+    ],
+    "highlights": [
+      "Structured Cambridge English & Literature",
+      "Concrete-Pictorial-Abstract Math Foundations",
+      "Integrated Environmental & Earth Sciences",
+      "Algorithm Design & Scratch Coding Lab",
+      "Junior Toastmasters & Public Speaking"
+    ],
+    "class_time": "",
+    "capacity": "",
+    "image": "/ADM 9.jpg",
+    "order": 2
+  },
+  {
+    "title": "Junior High School",
+    "level": "Junior High School",
+    "age_range": "Grades 7 – 10",
+    "tagline": "Strong Foundations for Senior High & Beyond",
+    "description": "The Junior High School Program provides students with a strong academic foundation, essential life skills, and personal development to prepare them for Senior High School and future success.",
+    "summary": "The Junior High School Program provides students with a strong academic foundation, essential life skills, and personal development to prepare them for Senior High School and future success.",
+    "badges": [],
+    "highlights": [
+      "Advanced English, Literature & Research Writing",
+      "Algebra, Geometry & Scientific Inquiry",
+      "Integrated Sciences with Laboratory Investigations",
+      "Arabic Language, Islamic Studies & Qatar History",
+      "Critical Thinking, Debate & Student Leadership",
+      "Digital Literacy, Coding & Robotics"
+    ],
+    "class_time": "",
+    "capacity": "",
+    "image": "/ADM 10.jpg",
+    "order": 3
+  },
+  {
+    "title": "Senior High School",
+    "level": "Senior High School",
+    "age_range": "Grades 11 – 12",
+    "tagline": "Six Specialized Senior High School Strands",
+    "description": "Senior High School offers six specialized strands, each blending academic rigour with practical, career-focused experience: STEM, ABM, HUMSS, GAS, TVL-HE, and TVL-ICT.",
+    "summary": "Senior High School offers six strands: STEM, ABM, HUMSS, GAS, TVL-HE, and TVL-ICT.",
+    "badges": [
+      "STEM",
+      "ABM",
+      "HUMSS",
+      "GAS",
+      "TVL-HE",
+      "TVL-ICT"
+    ],
+    "highlights": [
+      "Science, Technology, Engineering, and Mathematics (STEM) for future innovators and problem-solvers.",
+      "Accountancy, Business, and Management (ABM) for aspiring entrepreneurs and business leaders.",
+      "Humanities and Social Sciences (HUMSS) for future communicators, educators, and public servants.",
+      "General Academic Strand (GAS) for students who want a flexible, interdisciplinary pathway.",
+      "Technical-Vocational-Livelihood, Home Economics (TVL-HE) for careers in hospitality, culinary arts, and caregiving.",
+      "Technical-Vocational-Livelihood, Information and Communications Technology (TVL-ICT) for future developers, technicians, and digital specialists."
+    ],
+    "class_time": "",
+    "capacity": "",
+    "image": "/ADM 10.jpg",
+    "order": 4
+  }
+]

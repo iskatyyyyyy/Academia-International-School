@@ -46,9 +46,206 @@ export type AdmissionFormProps = {
    * screen can show it. When omitted, the form stays useful as a UI demo and
    * mints a local reference without sending anything.
    */
-  onSubmit?: (data: AdmissionData) => Promise<AdmissionSubmitResult | void>;
+  onSubmit?: (
+    data: AdmissionData,
+    onProgress?: (status: string) => void,
+  ) => Promise<AdmissionSubmitResult | void>;
   className?: string;
 };
+
+const ADMISSION_DRAFT_STORAGE_KEY = "ais-admission-draft-v1";
+
+/**
+ * Strips all File blobs, honeypot values, and sensitive government/health ID
+ * numbers (QID, Passport, Hamad Health Card) before saving a session draft.
+ */
+function buildSanitizedAdmissionDraft(values: AdmissionData): AdmissionData {
+  return {
+    ...values,
+    bot_check: "",
+    student: {
+      ...values.student,
+      qid: "",
+      passportNo: "",
+      photo: null,
+    },
+    parents: {
+      ...values.parents,
+      father: {
+        ...values.parents.father,
+        qid: "",
+        passportNo: "",
+      },
+      mother: {
+        ...values.parents.mother,
+        qid: "",
+        passportNo: "",
+      },
+    },
+    academic: {
+      ...values.academic,
+      arabicAExemption: null,
+      officialDiagnosisFile: null,
+    },
+    medical: {
+      ...values.medical,
+      hamadHealthCardNo: "",
+    },
+    documents: { ...admissionDefaults.documents },
+  };
+}
+
+function hasMeaningfulAdmissionDraft(values: AdmissionData): boolean {
+  return Boolean(
+    values.enrollment.category ||
+      values.enrollment.gradeLevel ||
+      values.student.firstName.trim() ||
+      values.student.familyName.trim() ||
+      values.parents.father.name.trim() ||
+      values.parents.mother.name.trim(),
+  );
+}
+
+function readAdmissionDraft(): AdmissionData | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.sessionStorage.getItem(ADMISSION_DRAFT_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<AdmissionData>;
+    if (!parsed || typeof parsed !== "object") return null;
+
+    const merged: AdmissionData = {
+      ...admissionDefaults,
+      bot_check: "",
+      enrollment: {
+        ...admissionDefaults.enrollment,
+        ...(parsed.enrollment ?? {}),
+      },
+      student: {
+        ...admissionDefaults.student,
+        ...(parsed.student ?? {}),
+        qid: "",
+        passportNo: "",
+        photo: null,
+        educationHistory: Array.isArray(parsed.student?.educationHistory)
+          ? parsed.student.educationHistory
+          : admissionDefaults.student.educationHistory,
+      },
+      parents: {
+        ...admissionDefaults.parents,
+        ...(parsed.parents ?? {}),
+        father: {
+          ...admissionDefaults.parents.father,
+          ...(parsed.parents?.father ?? {}),
+          qid: "",
+          passportNo: "",
+        },
+        mother: {
+          ...admissionDefaults.parents.mother,
+          ...(parsed.parents?.mother ?? {}),
+          qid: "",
+          passportNo: "",
+        },
+        address: {
+          ...admissionDefaults.parents.address,
+          ...(parsed.parents?.address ?? {}),
+        },
+        emergencyContacts:
+          Array.isArray(parsed.parents?.emergencyContacts) &&
+          parsed.parents.emergencyContacts.length > 0
+            ? parsed.parents.emergencyContacts
+            : admissionDefaults.parents.emergencyContacts,
+      },
+      academic: {
+        ...admissionDefaults.academic,
+        ...(parsed.academic ?? {}),
+        arabicAExemption: null,
+        officialDiagnosisFile: null,
+        languagePreferences:
+          Array.isArray(parsed.academic?.languagePreferences) &&
+          parsed.academic.languagePreferences.length === 3
+            ? parsed.academic.languagePreferences
+            : admissionDefaults.academic.languagePreferences,
+      },
+      medical: {
+        ...admissionDefaults.medical,
+        ...(parsed.medical ?? {}),
+        hamadHealthCardNo: "",
+        conditions: {
+          ...admissionDefaults.medical.conditions,
+          ...(parsed.medical?.conditions ?? {}),
+        },
+        allergies: {
+          ...admissionDefaults.medical.allergies,
+          ...(parsed.medical?.allergies ?? {}),
+        },
+        surgeries: {
+          ...admissionDefaults.medical.surgeries,
+          ...(parsed.medical?.surgeries ?? {}),
+        },
+        physicalRestrictions: {
+          ...admissionDefaults.medical.physicalRestrictions,
+          ...(parsed.medical?.physicalRestrictions ?? {}),
+        },
+        longTermMedication: {
+          ...admissionDefaults.medical.longTermMedication,
+          ...(parsed.medical?.longTermMedication ?? {}),
+        },
+        permissions: {
+          ...admissionDefaults.medical.permissions,
+          ...(parsed.medical?.permissions ?? {}),
+        },
+        vaccinations: Array.isArray(parsed.medical?.vaccinations)
+          ? parsed.medical.vaccinations
+          : admissionDefaults.medical.vaccinations,
+      },
+      consents: {
+        ...admissionDefaults.consents,
+        media: {
+          ...admissionDefaults.consents.media,
+          ...(parsed.consents?.media ?? {}),
+          signature: {
+            ...admissionDefaults.consents.media.signature,
+            ...(parsed.consents?.media?.signature ?? {}),
+          },
+        },
+        financial: {
+          ...admissionDefaults.consents.financial,
+          ...(parsed.consents?.financial ?? {}),
+          signature: {
+            ...admissionDefaults.consents.financial.signature,
+            ...(parsed.consents?.financial?.signature ?? {}),
+          },
+        },
+        privacy: {
+          ...admissionDefaults.consents.privacy,
+          ...(parsed.consents?.privacy ?? {}),
+        },
+        medical: {
+          ...admissionDefaults.consents.medical,
+          signature: {
+            ...admissionDefaults.consents.medical.signature,
+            ...(parsed.consents?.medical?.signature ?? {}),
+          },
+        },
+      },
+      documents: { ...admissionDefaults.documents },
+    };
+
+    return hasMeaningfulAdmissionDraft(merged) ? merged : null;
+  } catch {
+    return null;
+  }
+}
+
+function clearAdmissionDraft(): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.sessionStorage.removeItem(ADMISSION_DRAFT_STORAGE_KEY);
+  } catch {
+    // Ignore storage errors in private browsing modes.
+  }
+}
 
 /* ------------------------------------------------------------------ */
 /* Step metadata                                                       */
@@ -282,9 +479,13 @@ export function AdmissionForm({
   } | null>(null);
   const [invalidStep, setInvalidStep] = useState<number | null>(null);
   const [maxStepReached, setMaxStepReached] = useState(0);
+  const [submitStatus, setSubmitStatus] = useState("Uploading documents…");
+  const [draftRestored, setDraftRestored] = useState(false);
 
   const headingRef = useRef<HTMLHeadingElement>(null);
   const isFirstRender = useRef(true);
+  const submitLockRef = useRef(false);
+  const draftHydratedRef = useRef(false);
 
   const activeSchema =
     stepIndex === ADMISSION_STEP_COUNT - 1
@@ -322,6 +523,47 @@ export function AdmissionForm({
     watchedValues.enrollment?.category && watchedValues.enrollment?.gradeLevel,
   );
 
+  // Restore non-sensitive session draft once on mount (in a rAF callback to
+  // avoid hydration mismatch and synchronous setState inside an effect).
+  useEffect(() => {
+    const frame = window.requestAnimationFrame(() => {
+      const saved = readAdmissionDraft();
+      draftHydratedRef.current = true;
+      if (saved) {
+        reset(saved);
+        setDraftRestored(true);
+      }
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [reset]);
+
+  // Persist non-sensitive fields to sessionStorage (debounced), never storing
+  // files, QID/Passport numbers, Hamad Health Card numbers, or honeypot fields.
+  useEffect(() => {
+    if (!draftHydratedRef.current || submitted || typeof window === "undefined") {
+      return;
+    }
+
+    const timer = window.setTimeout(() => {
+      try {
+        const currentValues = methods.getValues();
+        if (!hasMeaningfulAdmissionDraft(currentValues)) {
+          window.sessionStorage.removeItem(ADMISSION_DRAFT_STORAGE_KEY);
+          return;
+        }
+        const sanitized = buildSanitizedAdmissionDraft(currentValues);
+        window.sessionStorage.setItem(
+          ADMISSION_DRAFT_STORAGE_KEY,
+          JSON.stringify(sanitized),
+        );
+      } catch {
+        // Ignore storage quota or private-mode errors.
+      }
+    }, 400);
+
+    return () => window.clearTimeout(timer);
+  }, [methods, submitted, watchedValues]);
+
   useEffect(() => {
     if (isFirstRender.current) {
       isFirstRender.current = false;
@@ -342,14 +584,22 @@ export function AdmissionForm({
   }, [stepIndex]);
 
   async function finishSubmission(values: AdmissionData) {
+    if (submitLockRef.current) return;
+    submitLockRef.current = true;
+    setSubmitStatus("Uploading documents…");
+
     try {
-      const result = onSubmit ? await onSubmit(values) : undefined;
+      const result = onSubmit
+        ? await onSubmit(values, (status) => setSubmitStatus(status))
+        : undefined;
       const reference = result?.reference ?? localReference();
 
       const studentName = [values.student.firstName, values.student.familyName]
         .filter(Boolean)
         .join(" ");
 
+      clearAdmissionDraft();
+      setDraftRestored(false);
       setSubmitted({
         reference,
         studentName,
@@ -372,6 +622,8 @@ export function AdmissionForm({
             ? error.message
             : "We could not submit the application. Please try again.",
       });
+    } finally {
+      submitLockRef.current = false;
     }
   }
 
@@ -408,11 +660,13 @@ export function AdmissionForm({
   }
 
   function restart() {
+    clearAdmissionDraft();
     reset(admissionDefaults);
     setStepIndex(0);
     setMaxStepReached(0);
     setSubmitted(null);
     setInvalidStep(null);
+    setDraftRestored(false);
     isFirstRender.current = true;
   }
 
@@ -547,19 +801,36 @@ export function AdmissionForm({
 
       <form
         noValidate
-        onSubmit={handleSubmit(onValid, onInvalid)}
+        onSubmit={(event) => {
+          void handleSubmit(onValid, onInvalid)(event);
+        }}
+        aria-busy={isSubmitting}
         className="mt-6 space-y-5"
       >
+        {draftRestored ? (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-forest/15 bg-white/55 px-4 py-3 text-xs text-forest">
+            <p className="leading-relaxed">
+              Your previous text entries from this session were restored. ID
+              numbers (QID / Passport) and uploaded files are never saved and
+              must be re-entered.
+            </p>
+            <button
+              type="button"
+              onClick={restart}
+              className="shrink-0 rounded-full border border-forest/20 bg-white/70 px-3 py-1 font-semibold text-forest transition hover:bg-white"
+            >
+              Clear draft
+            </button>
+          </div>
+        ) : null}
+
         {/*
           Honeypot: hidden from real users and assistive technology. Bots that
           auto-fill every input will populate this field, and the server action
           will abort the submission before sending email or writing to the DB.
         */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -left-[9999px] top-auto h-0 w-0 overflow-hidden opacity-0"
-        >
-          <label htmlFor="admission-bot-check">Leave this field empty</label>
+        <div aria-hidden="true" className="sr-only">
+          <label htmlFor="admission-bot-check">Website</label>
           <input
             id="admission-bot-check"
             type="text"
@@ -620,7 +891,7 @@ export function AdmissionForm({
               className="inline-flex items-center justify-center gap-2 rounded-full bg-forest px-7 py-3 text-sm font-semibold text-white shadow-md transition hover:bg-forest-hover disabled:cursor-not-allowed disabled:opacity-40"
             >
               {isSubmitting
-                ? "Submitting…"
+                ? submitStatus
                 : isLastStep
                   ? "Submit application"
                   : "Continue"}
@@ -628,6 +899,9 @@ export function AdmissionForm({
             </button>
           </div>
         </div>
+        <p aria-live="polite" className="sr-only">
+          {isSubmitting ? submitStatus : ""}
+        </p>
       </form>
     </div>
   );

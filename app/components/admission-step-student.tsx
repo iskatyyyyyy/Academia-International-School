@@ -200,7 +200,8 @@ export function AdmissionStepStudent() {
             name="student.photo"
             label="Student recent picture"
             required
-            accept=".jpg,.jpeg,.png"
+            imageOnly
+            accept=".jpg,.jpeg,.png,.webp"
             hint="A clear, passport-style portrait taken within the last six months."
           />
         </div>

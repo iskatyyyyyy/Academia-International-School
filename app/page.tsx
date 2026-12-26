@@ -8,7 +8,7 @@ import { HeroSlideshow } from "./components/hero-slideshow";
 import { AdmissionsForm } from "./components/admissions-form";
 import { fetchPrograms } from "./lib/programs/pocketbase";
 
-export const revalidate = 60;
+export const revalidate = 300;
 
 const STATS = [
   { value: "1 : 8", label: "Teacher-Student Ratio" },

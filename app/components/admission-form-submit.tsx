@@ -30,6 +30,7 @@ export function AdmissionFormWithSubmit({
 }) {
   async function handleSubmit(
     data: AdmissionData,
+    onProgress?: (status: string) => void,
   ): Promise<AdmissionSubmitResult> {
     /*
      * Bots that filled the honeypot skip storage entirely, but still hit the
@@ -37,13 +38,17 @@ export function AdmissionFormWithSubmit({
      */
     if (isHoneypotTripped(data)) {
       const reference = createAdmissionReference();
+      onProgress?.("Submitting application…");
 
       await sendEnrollmentEmail({
         bot_check: data.bot_check,
         reference,
         recordId: "honeypot-blocked",
         collection: collectionForAdmission(data),
-        enrollment: { gradeLevel: data.enrollment.gradeLevel },
+        enrollment: {
+          gradeLevel:
+            data.enrollment.gradeLevel || "Pre-KG",
+        },
         student: {
           firstName: data.student.firstName,
           middleName: data.student.middleName,
@@ -54,10 +59,12 @@ export function AdmissionFormWithSubmit({
           father: {
             name: data.parents.father.name,
             email: data.parents.father.email,
+            mobile: data.parents.father.mobile,
           },
           mother: {
             name: data.parents.mother.name,
             email: data.parents.mother.email,
+            mobile: data.parents.mother.mobile,
           },
         },
       });
@@ -65,11 +72,14 @@ export function AdmissionFormWithSubmit({
       return { reference };
     }
 
+    onProgress?.("Uploading documents…");
     const upload = await uploadAdmission(data);
 
     if (!upload.ok) {
       throw new Error(upload.message);
     }
+
+    onProgress?.("Sending confirmation…");
 
     try {
       const result = await sendEnrollmentEmail({
@@ -77,7 +87,12 @@ export function AdmissionFormWithSubmit({
         reference: upload.reference,
         recordId: upload.recordId,
         collection: upload.collection,
-        enrollment: { gradeLevel: data.enrollment.gradeLevel },
+        enrollment: {
+          gradeLevel: data.enrollment.gradeLevel as Exclude<
+            AdmissionData["enrollment"]["gradeLevel"],
+            ""
+          >,
+        },
         student: {
           firstName: data.student.firstName,
           middleName: data.student.middleName,
@@ -88,12 +103,15 @@ export function AdmissionFormWithSubmit({
           father: {
             name: data.parents.father.name,
             email: data.parents.father.email,
+            mobile: data.parents.father.mobile,
           },
           mother: {
             name: data.parents.mother.name,
             email: data.parents.mother.email,
+            mobile: data.parents.mother.mobile,
           },
         },
+        documents: upload.documents,
       });
 
       if ("error" in result) {

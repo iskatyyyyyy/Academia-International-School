@@ -7,6 +7,11 @@
  * action.
  */
 
+import {
+  POCKETHOST_BUSY_MESSAGE,
+  fetchPocketHost,
+} from "@/app/lib/pocketbase/utils";
+
 const POCKETBASE_URL = (
   process.env.POCKETBASE_URL ??
   process.env.NEXT_PUBLIC_POCKETBASE_URL ??
@@ -33,7 +38,7 @@ export type InquiryInput = {
 
 export type SaveInquiryResult =
   | { ok: true; recordId: string }
-  | { ok: false; message: string };
+  | { ok: false; message: string; retryable?: boolean };
 
 /**
  * Inserts a sanitized inquiry into `ais_inquiries`.
@@ -57,7 +62,7 @@ export async function saveInquiryToPocketBase(
   };
 
   try {
-    const response = await fetch(
+    const result = await fetchPocketHost(
       `${POCKETBASE_URL}/api/collections/${INQUIRIES_COLLECTION_NAME}/records`,
       {
         method: "POST",
@@ -66,17 +71,39 @@ export async function saveInquiryToPocketBase(
         },
         body: JSON.stringify(payload),
       },
+      {
+        label: "inquiries-pocketbase",
+        timeoutMs: 12000,
+        // Gateway 502/503/504 happens while PocketHost wakes an idle instance;
+        // do not retry on timeout for POST so a slow write is never duplicated.
+        retryOnColdStart: true,
+        retryOnTimeout: false,
+        retryDelayMs: 1500,
+      },
     );
 
-    if (!response.ok) {
-      const detail = await response.text();
+    if (!result.ok) {
+      if (
+        result.reason === "rate_limited" ||
+        result.reason === "cold_start" ||
+        result.reason === "timeout" ||
+        result.reason === "network"
+      ) {
+        return {
+          ok: false,
+          retryable: true,
+          message: POCKETHOST_BUSY_MESSAGE,
+        };
+      }
+
+      const detail = result.response ? await result.response.text() : "";
       return {
         ok: false,
-        message: `PocketBase rejected the inquiry (HTTP ${response.status}): ${detail}`,
+        message: `PocketBase rejected the inquiry (HTTP ${result.status ?? "unknown"}): ${detail}`,
       };
     }
 
-    const record = (await response.json()) as { id?: string };
+    const record = (await result.response.json()) as { id?: string };
     if (!record.id) {
       return {
         ok: false,
@@ -88,9 +115,11 @@ export async function saveInquiryToPocketBase(
   } catch (error) {
     const message =
       error instanceof Error ? error.message : "Unknown PocketBase error";
+    console.error("[inquiries-pocketbase] Unexpected error:", message);
     return {
       ok: false,
-      message: `Failed to reach PocketBase: ${message}`,
+      retryable: true,
+      message: POCKETHOST_BUSY_MESSAGE,
     };
   }
 }

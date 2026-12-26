@@ -1,9 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { sendTicketEmail } from "@/app/actions/sendTicketEmail";
+
+const CONTACT_DRAFT_STORAGE_KEY = "ais-contact-draft-v1";
 
 const FIELD =
   "w-full min-w-0 rounded-2xl border border-white/50 bg-white/40 px-4 py-3 text-sm text-forest backdrop-blur-sm transition-colors placeholder:text-forest/60 focus:border-forest focus:bg-white/60 focus:outline-none focus:ring-1 focus:ring-forest";
@@ -23,14 +25,114 @@ const GRADE_OPTIONS = [
   { value: "upper_primary", label: "Upper Primary (Grades 4 – 6)" },
 ] as const;
 
+type ContactDraft = {
+  parent_name: string;
+  email: string;
+  mobile: string;
+  department: string;
+  grade_level: string;
+  message: string;
+};
+
+const EMPTY_DRAFT: ContactDraft = {
+  parent_name: "",
+  email: "",
+  mobile: "",
+  department: "admissions",
+  grade_level: "",
+  message: "",
+};
+
+function readContactDraft(): ContactDraft | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.sessionStorage.getItem(CONTACT_DRAFT_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<ContactDraft>;
+    return {
+      parent_name: typeof parsed.parent_name === "string" ? parsed.parent_name : "",
+      email: typeof parsed.email === "string" ? parsed.email : "",
+      mobile: typeof parsed.mobile === "string" ? parsed.mobile : "",
+      department:
+        parsed.department === "general" || parsed.department === "admissions"
+          ? parsed.department
+          : "admissions",
+      grade_level: typeof parsed.grade_level === "string" ? parsed.grade_level : "",
+      message: typeof parsed.message === "string" ? parsed.message : "",
+    };
+  } catch {
+    return null;
+  }
+}
+
+function clearContactDraft(): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.sessionStorage.removeItem(CONTACT_DRAFT_STORAGE_KEY);
+  } catch {
+    // Ignore storage errors in private browsing modes.
+  }
+}
+
 export function ContactInquiryForm() {
+  const [draft, setDraft] = useState<ContactDraft>(EMPTY_DRAFT);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitStatus, setSubmitStatus] = useState("Submitting inquiry…");
   const [dataConsent, setDataConsent] = useState(false);
+  const submitLockRef = useRef(false);
+  const hydratedDraftRef = useRef(false);
+
+  useEffect(() => {
+    const frame = window.requestAnimationFrame(() => {
+      const saved = readContactDraft();
+      hydratedDraftRef.current = true;
+      if (saved) {
+        setDraft(saved);
+      }
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, []);
+
+  useEffect(() => {
+    if (!hydratedDraftRef.current || typeof window === "undefined") return;
+    const hasContent = Boolean(
+      draft.parent_name ||
+        draft.email ||
+        draft.mobile ||
+        draft.grade_level ||
+        draft.message ||
+        draft.department !== "admissions",
+    );
+
+    const timer = window.setTimeout(() => {
+      try {
+        if (!hasContent) {
+          window.sessionStorage.removeItem(CONTACT_DRAFT_STORAGE_KEY);
+        } else {
+          window.sessionStorage.setItem(
+            CONTACT_DRAFT_STORAGE_KEY,
+            JSON.stringify(draft),
+          );
+        }
+      } catch {
+        // Ignore storage quota or private-mode errors.
+      }
+    }, 300);
+
+    return () => window.clearTimeout(timer);
+  }, [draft]);
+
+  function updateField<K extends keyof ContactDraft>(
+    key: K,
+    value: ContactDraft[K],
+  ) {
+    setDraft((current) => ({ ...current, [key]: value }));
+  }
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    if (isSubmitting) return;
+    if (submitLockRef.current || isSubmitting) return;
 
     /*
      * The checkbox is `required`, so the browser normally blocks this. Keep an
@@ -47,13 +149,12 @@ export function ContactInquiryForm() {
     const form = event.currentTarget;
     const formData = new FormData(form);
 
-    const parentName = String(formData.get("parent_name") ?? "").trim();
-    const email = String(formData.get("email") ?? "").trim();
-    const mobileInput = String(formData.get("mobile") ?? "").trim();
-    const department =
-      String(formData.get("department") ?? "admissions") || "admissions";
-    const gradeValue = String(formData.get("grade_level") ?? "");
-    const message = String(formData.get("message") ?? "").trim();
+    const parentName = draft.parent_name.trim();
+    const email = draft.email.trim();
+    const mobileInput = draft.mobile.trim();
+    const department = draft.department || "admissions";
+    const gradeValue = draft.grade_level;
+    const message = draft.message.trim();
 
     const departmentLabel =
       DEPARTMENT_OPTIONS.find((option) => option.value === department)?.label ??
@@ -67,7 +168,13 @@ export function ContactInquiryForm() {
     // The UI shows a fixed +974 prefix, so store the full international number.
     const mobile = mobileInput ? `+974 ${mobileInput}` : "";
 
+    submitLockRef.current = true;
     setIsSubmitting(true);
+    setSubmitStatus("Submitting inquiry…");
+
+    const statusTimer = window.setTimeout(() => {
+      setSubmitStatus("Sending confirmation…");
+    }, 900);
 
     try {
       const result = await sendTicketEmail({
@@ -89,7 +196,9 @@ export function ContactInquiryForm() {
       }
 
       form.reset();
+      setDraft(EMPTY_DRAFT);
       setDataConsent(false);
+      clearContactDraft();
       toast.success("Message sent successfully", {
         description:
           "Thank you for reaching out. An admissions or department officer will reply to your email within 24 business hours.",
@@ -97,25 +206,24 @@ export function ContactInquiryForm() {
     } catch {
       toast.error("Message not sent", {
         description:
-          "We could not send your message right now. Please try again in a moment.",
+          "We could not send your message right now. Please try again in a moment, or email info@academiaedu.org.",
       });
     } finally {
+      window.clearTimeout(statusTimer);
+      submitLockRef.current = false;
       setIsSubmitting(false);
     }
   }
 
   return (
-    <form className="space-y-5" onSubmit={handleSubmit}>
+    <form className="space-y-5" onSubmit={handleSubmit} aria-busy={isSubmitting}>
       {/*
         Honeypot: hidden from real users and assistive technology. Bots that
         auto-fill every input will populate this field, and the server action
         will abort the submission before sending email or writing to the DB.
       */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -left-[9999px] top-auto h-0 w-0 overflow-hidden opacity-0"
-      >
-        <label htmlFor="contact-bot-check">Leave this field empty</label>
+      <div aria-hidden="true" className="sr-only">
+        <label htmlFor="contact-bot-check">Website</label>
         <input
           id="contact-bot-check"
           name="bot_check"
@@ -136,7 +244,10 @@ export function ContactInquiryForm() {
             className={FIELD}
             placeholder="e.g. Fatima Al-Kuwari"
             type="text"
+            minLength={2}
             maxLength={120}
+            value={draft.parent_name}
+            onChange={(event) => updateField("parent_name", event.target.value)}
             required
           />
         </div>
@@ -151,6 +262,8 @@ export function ContactInquiryForm() {
             placeholder="name@domain.qa"
             type="email"
             maxLength={254}
+            value={draft.email}
+            onChange={(event) => updateField("email", event.target.value)}
             required
           />
         </div>
@@ -172,6 +285,8 @@ export function ContactInquiryForm() {
               placeholder="5500 0000"
               type="tel"
               maxLength={20}
+              value={draft.mobile}
+              onChange={(event) => updateField("mobile", event.target.value)}
               required
             />
           </div>
@@ -184,7 +299,8 @@ export function ContactInquiryForm() {
             id="department"
             name="department"
             className={FIELD}
-            defaultValue="admissions"
+            value={draft.department}
+            onChange={(event) => updateField("department", event.target.value)}
           >
             {DEPARTMENT_OPTIONS.map((option) => (
               <option key={option.value} value={option.value}>
@@ -203,7 +319,8 @@ export function ContactInquiryForm() {
           id="grade_level"
           name="grade_level"
           className={FIELD}
-          defaultValue=""
+          value={draft.grade_level}
+          onChange={(event) => updateField("grade_level", event.target.value)}
         >
           {GRADE_OPTIONS.map((option) => (
             <option key={option.value} value={option.value}>
@@ -223,7 +340,10 @@ export function ContactInquiryForm() {
           className={`${FIELD} resize-none`}
           placeholder="Tell us how we can assist your child's educational pathway or request specific tour dates..."
           rows={4}
+          minLength={10}
           maxLength={5000}
+          value={draft.message}
+          onChange={(event) => updateField("message", event.target.value)}
           required
         />
       </div>
@@ -263,8 +383,11 @@ export function ContactInquiryForm() {
           disabled={isSubmitting}
           className="inline-flex w-full items-center justify-center rounded-full bg-forest px-8 py-3.5 text-sm font-semibold text-white shadow-md transition-colors hover:bg-forest-hover disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
         >
-          {isSubmitting ? "Sending Message…" : "Submit Inquiry Message →"}
+          {isSubmitting ? submitStatus : "Submit Inquiry Message →"}
         </button>
+        <p aria-live="polite" className="sr-only">
+          {isSubmitting ? submitStatus : ""}
+        </p>
       </div>
     </form>
   );

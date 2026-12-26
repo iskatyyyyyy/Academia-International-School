@@ -11,7 +11,7 @@ import { fetchEvents } from "../lib/events/pocketbase";
  * fallback to the curated campus moments if PocketBase is empty or unreachable.
  */
 
-export const revalidate = 60;
+export const revalidate = 300;
 
 export const metadata: Metadata = {
   title: "Campus Life | Academia International School",

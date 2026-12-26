@@ -27,9 +27,128 @@ function pocketBaseRemotePattern():
   }
 }
 
+function pocketBaseOrigin(): string | null {
+  const raw =
+    process.env.NEXT_PUBLIC_POCKETBASE_URL?.trim() ||
+    process.env.POCKETBASE_URL?.trim();
+  if (!raw) return null;
+
+  try {
+    return new URL(raw).origin;
+  } catch {
+    return null;
+  }
+}
+
 const configuredPocketBasePattern = pocketBaseRemotePattern();
+const configuredPocketBaseOrigin = pocketBaseOrigin();
+
+function buildContentSecurityPolicy(): string {
+  const isDev = process.env.NODE_ENV === "development";
+  const extraPocketBaseOrigin =
+    configuredPocketBaseOrigin &&
+    configuredPocketBaseOrigin !== "https://academia-international-db.pockethost.io"
+      ? [configuredPocketBaseOrigin]
+      : [];
+
+  const imgSrc = [
+    "'self'",
+    "data:",
+    "blob:",
+    "https://academia-international-db.pockethost.io",
+    "https://*.pockethost.io",
+    "https://img.youtube.com",
+    "https://i.ytimg.com",
+    "https://images.unsplash.com",
+    "https://lh3.googleusercontent.com",
+    ...extraPocketBaseOrigin,
+  ].join(" ");
+
+  const frameSrc = [
+    "'self'",
+    "https://www.youtube.com",
+    "https://www.youtube-nocookie.com",
+    "https://www.facebook.com",
+    "https://web.facebook.com",
+    "https://www.google.com",
+    "https://maps.google.com",
+  ].join(" ");
+
+  const connectSrc = [
+    "'self'",
+    "https://academia-international-db.pockethost.io",
+    "https://*.pockethost.io",
+    ...extraPocketBaseOrigin,
+  ].join(" ");
+
+  const mediaSrc = [
+    "'self'",
+    "blob:",
+    "https://academia-international-db.pockethost.io",
+    "https://*.pockethost.io",
+    ...extraPocketBaseOrigin,
+  ].join(" ");
+
+  // Static/ISR pages (`revalidate = 300`) cannot use per-request nonces without
+  // opting out of static/edge caching, so `'unsafe-inline'` is retained for
+  // Next.js hydration scripts and Tailwind/runtime inline styles.
+  const scriptSrc = [
+    "'self'",
+    "'unsafe-inline'",
+    ...(isDev ? ["'unsafe-eval'"] : []),
+  ].join(" ");
+
+  const directives = [
+    "default-src 'self'",
+    `script-src ${scriptSrc}`,
+    "style-src 'self' 'unsafe-inline'",
+    `img-src ${imgSrc}`,
+    "font-src 'self' data:",
+    `frame-src ${frameSrc}`,
+    `connect-src ${connectSrc}`,
+    `media-src ${mediaSrc}`,
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "frame-ancestors 'self'",
+    ...(!isDev ? ["upgrade-insecure-requests"] : []),
+  ];
+
+  return directives.join("; ");
+}
 
 const nextConfig: NextConfig = {
+  async headers() {
+    return [
+      {
+        source: "/(.*)",
+        headers: [
+          {
+            key: "X-Content-Type-Options",
+            value: "nosniff",
+          },
+          {
+            key: "Referrer-Policy",
+            value: "strict-origin-when-cross-origin",
+          },
+          {
+            key: "X-Frame-Options",
+            value: "SAMEORIGIN",
+          },
+          {
+            // Standard `<input type="file">` uses the OS picker rather than
+            // browser WebRTC `getUserMedia`, so camera/mic/geo APIs stay closed.
+            key: "Permissions-Policy",
+            value: "camera=(), microphone=(), geolocation=()",
+          },
+          {
+            key: "Content-Security-Policy",
+            value: buildContentSecurityPolicy(),
+          },
+        ],
+      },
+    ];
+  },
   images: {
     // The default loader. A custom `loaderFile` previously rewrote bare
     // Unsplash photo ids into full URLs, but Next disables its own image

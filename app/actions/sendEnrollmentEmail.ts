@@ -8,10 +8,75 @@ import {
   createAdmissionReference,
   type AdmissionCollection,
 } from '@/app/lib/admissions/admission-records';
+import { GRADE_LEVELS, PRIMARY_CONTACTS } from '@/app/lib/admissions/admission-form';
+import {
+  MAX_ADMISSION_FILE_SIZE_BYTES,
+  validateAdmissionFileMetadata,
+} from '@/app/lib/admissions/file-validation';
 import {
   isHoneypotTripped,
   toSafeLogString,
 } from '@/app/lib/security/honeypot';
+
+/* ------------------------------------------------------------------ */
+/* Optional abuse-protection integration points (no env vars required) */
+/* ------------------------------------------------------------------ */
+/*
+ * 1. Per-IP Rate Limiting (`@upstash/ratelimit` + `@upstash/redis`):
+ *    When UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN are configured,
+ *    enforce a per-IP sliding window at the top of `sendEnrollmentEmail`
+ *    (after the honeypot check) using Next.js `headers()`:
+ *
+ *      import { headers } from 'next/headers';
+ *      import { Ratelimit } from '@upstash/ratelimit';
+ *      import { Redis } from '@upstash/redis';
+ *
+ *      const ratelimit =
+ *        process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN
+ *          ? new Ratelimit({
+ *              redis: Redis.fromEnv(),
+ *              limiter: Ratelimit.slidingWindow(5, '15 m'),
+ *              prefix: 'ais:admissions',
+ *            })
+ *          : null;
+ *
+ *      if (ratelimit) {
+ *        const reqHeaders = await headers();
+ *        const ip =
+ *          reqHeaders.get('x-forwarded-for')?.split(',')[0]?.trim() ??
+ *          reqHeaders.get('x-real-ip') ??
+ *          'anonymous';
+ *        const { success } = await ratelimit.limit(ip);
+ *        if (!success) {
+ *          return {
+ *            error:
+ *              'Too many enrollment confirmation requests were received. Please wait a few minutes or contact info@academiaedu.org.',
+ *          };
+ *        }
+ *      }
+ *
+ * 2. Cloudflare Turnstile Token Verification:
+ *    When TURNSTILE_SECRET_KEY is configured, accept `turnstile_token` in the
+ *    payload and verify it against Cloudflare before dispatching emails:
+ *
+ *      if (process.env.TURNSTILE_SECRET_KEY) {
+ *        const verifyRes = await fetch(
+ *          'https://challenges.cloudflare.com/turnstile/v0/siteverify',
+ *          {
+ *            method: 'POST',
+ *            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+ *            body: new URLSearchParams({
+ *              secret: process.env.TURNSTILE_SECRET_KEY,
+ *              response: data.turnstile_token ?? '',
+ *            }),
+ *          },
+ *        );
+ *        const outcome = (await verifyRes.json()) as { success?: boolean };
+ *        if (!outcome.success) {
+ *          return { error: 'Security verification failed. Please reload and try again.' };
+ *        }
+ *      }
+ */
 
 /* ------------------------------------------------------------------ */
 /* Global constants                                                    */
@@ -28,11 +93,83 @@ const LIMITS = {
   personName: 120,
   studentName: 80,
   email: 254,
+  phone: 30,
   primaryContact: 20,
   honeypot: 200,
   reference: 60,
   recordId: 64,
+  documentField: 60,
+  documentName: 255,
+  documentType: 100,
+  maxDocuments: 20,
 } as const;
+
+/** Single-line fields must not allow header/HTML injection via line breaks. */
+const hasNoLineBreaks = (value: string) => !/[\r\n]/.test(value);
+
+/** Permissive international or Qatar phone format when a number is provided. */
+const optionalPhoneSchema = z
+  .string()
+  .trim()
+  .max(LIMITS.phone, { error: 'The phone number is too long.' })
+  .refine(
+    (value) => {
+      if (value === '') return true;
+      const compact = value.replace(/[\s()-]/g, '');
+      return /^(?:\+?974)?\d{8}$/.test(compact) || /^\+\d{8,15}$/.test(compact);
+    },
+    { error: 'Enter a valid phone number.' },
+  )
+  .optional();
+
+const optionalEmailSchema = z
+  .string()
+  .trim()
+  .max(LIMITS.email, { error: 'The email address is too long.' })
+  .refine(
+    (value) => value === '' || z.email().safeParse(value).success,
+    { error: 'Enter a valid email address.' },
+  )
+  .optional();
+
+const uploadedDocumentMetaSchema = z
+  .object({
+    field: z
+      .string()
+      .trim()
+      .min(1, { error: 'Document field name is required.' })
+      .max(LIMITS.documentField, { error: 'Document field name is too long.' })
+      .refine(hasNoLineBreaks, { error: 'Invalid document field name.' }),
+    name: z
+      .string()
+      .trim()
+      .min(1, { error: 'Document filename is required.' })
+      .max(LIMITS.documentName, { error: 'Document filename is too long.' })
+      .refine(hasNoLineBreaks, { error: 'Invalid document filename.' }),
+    size: z
+      .number()
+      .int()
+      .min(1, { error: 'Uploaded document cannot be empty.' })
+      .max(MAX_ADMISSION_FILE_SIZE_BYTES, {
+        error: 'Uploaded document exceeds the 10 MB limit.',
+      }),
+    type: z
+      .string()
+      .trim()
+      .max(LIMITS.documentType, { error: 'Document MIME type is too long.' }),
+  })
+  .superRefine((doc, ctx) => {
+    const check = validateAdmissionFileMetadata(doc, {
+      imageOnly: doc.field === 'student.photo',
+    });
+    if (!check.ok) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['name'],
+        message: check.message,
+      });
+    }
+  });
 
 const UNDERTAKING_FILENAME = 'AIS_Enrollment_Undertaking.pdf';
 const UNDERTAKING_URL = `https://www.alnoor-academia.org/documents/${UNDERTAKING_FILENAME}`;
@@ -57,8 +194,12 @@ const POCKETBASE_DASHBOARD_URL = `${POCKETBASE_BASE_URL}/_/`;
  * below the Server Action body limit.
  */
 const enrollmentEmailSchema = z.object({
-  // Hidden anti-bot field. Real users submit an empty string.
+  // Hidden anti-bot fields. Real users submit empty strings.
   bot_check: z
+    .string()
+    .max(LIMITS.honeypot, { error: 'Invalid submission.' })
+    .optional(),
+  website: z
     .string()
     .max(LIMITS.honeypot, { error: 'Invalid submission.' })
     .optional(),
@@ -66,78 +207,73 @@ const enrollmentEmailSchema = z.object({
     .string()
     .trim()
     .min(1, { error: 'The application reference is required.' })
-    .max(LIMITS.reference, { error: 'The application reference is too long.' }),
+    .max(LIMITS.reference, { error: 'The application reference is too long.' })
+    .refine(hasNoLineBreaks, { error: 'Invalid application reference.' }),
   recordId: z
     .string()
     .trim()
     .min(1, { error: 'The PocketBase record id is required.' })
-    .max(LIMITS.recordId, { error: 'The PocketBase record id is too long.' }),
+    .max(LIMITS.recordId, { error: 'The PocketBase record id is too long.' })
+    .regex(/^[A-Za-z0-9_-]+$/, { error: 'Invalid PocketBase record id.' }),
   collection: z.enum(
     [ADMISSION_COLLECTIONS.prekg, ADMISSION_COLLECTIONS.primary],
     { error: 'Unknown enrollment collection.' },
   ),
   enrollment: z.object({
-    gradeLevel: z
-      .string()
-      .trim()
-      .min(1, { error: 'The applied grade level is required.' })
-      .max(LIMITS.gradeLevel, { error: 'The grade level is too long.' }),
+    gradeLevel: z.enum(GRADE_LEVELS, {
+      error: 'Select a valid applied grade level.',
+    }),
   }),
   student: z.object({
     firstName: z
       .string()
       .trim()
       .min(1, { error: 'The student first name is required.' })
-      .max(LIMITS.studentName, { error: 'The student first name is too long.' }),
+      .max(LIMITS.studentName, { error: 'The student first name is too long.' })
+      .refine(hasNoLineBreaks, { error: 'The student first name cannot contain line breaks.' }),
     middleName: z
       .string()
       .trim()
       .max(LIMITS.studentName, { error: 'The student middle name is too long.' })
+      .refine(hasNoLineBreaks, { error: 'The student middle name cannot contain line breaks.' })
       .optional(),
     familyName: z
       .string()
       .trim()
       .min(1, { error: 'The student family name is required.' })
-      .max(LIMITS.studentName, { error: 'The student family name is too long.' }),
-    email: z
-      .string()
-      .trim()
-      .max(LIMITS.email, { error: 'The student email is too long.' })
-      .optional(),
+      .max(LIMITS.studentName, { error: 'The student family name is too long.' })
+      .refine(hasNoLineBreaks, { error: 'The student family name cannot contain line breaks.' }),
+    email: optionalEmailSchema,
   }),
   parents: z.object({
     primaryContact: z
-      .string()
-      .trim()
-      .max(LIMITS.primaryContact, {
-        error: 'The primary contact value is too long.',
-      })
+      .union([z.literal(''), z.enum(PRIMARY_CONTACTS)])
       .optional(),
     father: z.object({
       name: z
         .string()
         .trim()
         .max(LIMITS.personName, { error: "The father's name is too long." })
+        .refine(hasNoLineBreaks, { error: "The father's name cannot contain line breaks." })
         .optional(),
-      email: z
-        .string()
-        .trim()
-        .max(LIMITS.email, { error: "The father's email is too long." })
-        .optional(),
+      email: optionalEmailSchema,
+      mobile: optionalPhoneSchema,
     }),
     mother: z.object({
       name: z
         .string()
         .trim()
         .max(LIMITS.personName, { error: "The mother's name is too long." })
+        .refine(hasNoLineBreaks, { error: "The mother's name cannot contain line breaks." })
         .optional(),
-      email: z
-        .string()
-        .trim()
-        .max(LIMITS.email, { error: "The mother's email is too long." })
-        .optional(),
+      email: optionalEmailSchema,
+      mobile: optionalPhoneSchema,
     }),
   }),
+  documents: z
+    .array(uploadedDocumentMetaSchema)
+    .max(LIMITS.maxDocuments, { error: 'Too many document metadata entries.' })
+    .optional(),
 });
 
 export type EnrollmentEmailPayload = z.infer<typeof enrollmentEmailSchema>;
@@ -153,7 +289,7 @@ export type SendEnrollmentEmailResult =
       /** Set when the application was stored but a confirmation email failed. */
       warning?: string;
     }
-  | { error: string };
+  | { error: string; fieldErrors?: Record<string, string[] | undefined> };
 
 const emailSchema = z.email();
 
@@ -624,10 +760,12 @@ export async function sendEnrollmentEmail(
 
   const parsed = enrollmentEmailSchema.safeParse(data);
   if (!parsed.success) {
+    const flattened = z.flattenError(parsed.error);
     return {
       error:
         parsed.error.issues[0]?.message ??
         'The enrollment details are incomplete. Please review the application and try again.',
+      fieldErrors: flattened.fieldErrors,
     };
   }
 

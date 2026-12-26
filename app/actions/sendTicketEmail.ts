@@ -10,6 +10,66 @@ import {
 } from '@/app/lib/security/honeypot';
 
 /* ------------------------------------------------------------------ */
+/* Optional abuse-protection integration points (no env vars required) */
+/* ------------------------------------------------------------------ */
+/*
+ * 1. Per-IP Rate Limiting (`@upstash/ratelimit` + `@upstash/redis`):
+ *    When UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN are configured,
+ *    enforce a per-IP sliding window at the top of `sendTicketEmail` (after
+ *    the honeypot check) using Next.js `headers()`:
+ *
+ *      import { headers } from 'next/headers';
+ *      import { Ratelimit } from '@upstash/ratelimit';
+ *      import { Redis } from '@upstash/redis';
+ *
+ *      const ratelimit =
+ *        process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN
+ *          ? new Ratelimit({
+ *              redis: Redis.fromEnv(),
+ *              limiter: Ratelimit.slidingWindow(5, '10 m'),
+ *              prefix: 'ais:contact',
+ *            })
+ *          : null;
+ *
+ *      if (ratelimit) {
+ *        const reqHeaders = await headers();
+ *        const ip =
+ *          reqHeaders.get('x-forwarded-for')?.split(',')[0]?.trim() ??
+ *          reqHeaders.get('x-real-ip') ??
+ *          'anonymous';
+ *        const { success } = await ratelimit.limit(ip);
+ *        if (!success) {
+ *          return {
+ *            error:
+ *              'Too many inquiries were sent from your connection. Please wait a few minutes or email info@academiaedu.org.',
+ *          };
+ *        }
+ *      }
+ *
+ * 2. Cloudflare Turnstile Token Verification:
+ *    When TURNSTILE_SECRET_KEY is configured, accept `turnstile_token` in the
+ *    payload and verify it before sending emails or saving to PocketBase:
+ *
+ *      if (process.env.TURNSTILE_SECRET_KEY) {
+ *        const verifyRes = await fetch(
+ *          'https://challenges.cloudflare.com/turnstile/v0/siteverify',
+ *          {
+ *            method: 'POST',
+ *            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+ *            body: new URLSearchParams({
+ *              secret: process.env.TURNSTILE_SECRET_KEY,
+ *              response: input.turnstile_token ?? '',
+ *            }),
+ *          },
+ *        );
+ *        const outcome = (await verifyRes.json()) as { success?: boolean };
+ *        if (!outcome.success) {
+ *          return { error: 'Security verification failed. Please reload and try again.' };
+ *        }
+ *      }
+ */
+
+/* ------------------------------------------------------------------ */
 /* Global constants                                                    */
 /* ------------------------------------------------------------------ */
 
@@ -18,16 +78,32 @@ const ADMIN_INBOX = 'info@academiaedu.org';
 const LOGO_URL = 'https://www.alnoor-academia.org/academia-international-school.png';
 const BRAND_COLOR = '#044c2c';
 
-/** Strict upper bounds for every user-controlled string. */
+/** Strict bounds for every user-controlled string. */
 const LIMITS = {
+  parentNameMin: 2,
   parentName: 120,
   email: 254,
+  mobileMin: 7,
   mobile: 30,
   department: 100,
   gradeLevel: 100,
+  messageMin: 10,
   message: 5000,
   honeypot: 200,
 } as const;
+
+const ALLOWED_DEPARTMENTS = [
+  'Admissions Desk (KG to Grade 6)',
+  'General Campus Inquiry',
+] as const;
+
+const ALLOWED_GRADE_LEVELS = [
+  '',
+  'Early Years (KG1 - Age 3 to 4)',
+  'Kindergarten (KG2 - Age 4 to 5)',
+  'Lower Primary (Grades 1 – 3)',
+  'Upper Primary (Grades 4 – 6)',
+] as const;
 
 /** Permissive phone shape: digits, spaces, +, -, and parentheses. */
 const MOBILE_PATTERN = /^\+?[0-9][0-9\s()-]*$/;
@@ -40,15 +116,21 @@ const hasNoLineBreaks = (value: string) => !/[\r\n]/.test(value);
 /* ------------------------------------------------------------------ */
 
 const inquirySchema = z.object({
-  // Hidden anti-bot field. Real users submit an empty string.
+  // Hidden anti-bot fields. Real users submit empty strings.
   bot_check: z
+    .string()
+    .max(LIMITS.honeypot, { error: 'Invalid submission.' })
+    .optional(),
+  website: z
     .string()
     .max(LIMITS.honeypot, { error: 'Invalid submission.' })
     .optional(),
   parent_name: z
     .string()
     .trim()
-    .min(1, { error: 'Your name is required.' })
+    .min(LIMITS.parentNameMin, {
+      error: 'Please enter your full name (at least 2 characters).',
+    })
     .max(LIMITS.parentName, { error: 'Your name is too long.' })
     .refine(hasNoLineBreaks, { error: 'Your name cannot contain line breaks.' }),
   email: z
@@ -59,17 +141,12 @@ const inquirySchema = z.object({
   mobile: z
     .string()
     .trim()
-    .min(7, { error: 'A valid mobile number is required.' })
+    .min(LIMITS.mobileMin, { error: 'A valid mobile number is required.' })
     .max(LIMITS.mobile, { error: 'The mobile number is too long.' })
     .regex(MOBILE_PATTERN, { error: 'Enter a valid mobile number.' }),
-  department: z
-    .string()
-    .trim()
-    .min(1, { error: 'Please choose a department.' })
-    .max(LIMITS.department, { error: 'The department name is too long.' })
-    .refine(hasNoLineBreaks, {
-      error: 'The department cannot contain line breaks.',
-    }),
+  department: z.enum(ALLOWED_DEPARTMENTS, {
+    error: 'Please choose a valid inquiring department.',
+  }),
   grade_level: z
     .string()
     .trim()
@@ -77,11 +154,18 @@ const inquirySchema = z.object({
     .refine(hasNoLineBreaks, {
       error: 'The grade level cannot contain line breaks.',
     })
+    .refine(
+      (value) =>
+        (ALLOWED_GRADE_LEVELS as readonly string[]).includes(value),
+      { error: 'Please choose a valid expected grade level.' },
+    )
     .optional(),
   message: z
     .string()
     .trim()
-    .min(1, { error: 'A message is required.' })
+    .min(LIMITS.messageMin, {
+      error: 'Please provide at least 10 characters in your inquiry message.',
+    })
     .max(LIMITS.message, {
       error: 'The message is too long (5,000 characters max).',
     }),
@@ -98,7 +182,9 @@ const inquirySchema = z.object({
 
 export type TicketEmailInput = z.infer<typeof inquirySchema>;
 
-export type SendTicketEmailResult = { success: true } | { error: string };
+export type SendTicketEmailResult =
+  | { success: true }
+  | { error: string; fieldErrors?: Record<string, string[] | undefined> };
 
 /* ------------------------------------------------------------------ */
 /* HTML helpers                                                        */
@@ -405,8 +491,12 @@ export async function sendTicketEmail(
 
   const parsed = inquirySchema.safeParse(input);
   if (!parsed.success) {
+    const flattened = z.flattenError(parsed.error);
     return {
-      error: parsed.error.issues[0]?.message ?? 'Please check the inquiry details and try again.',
+      error:
+        parsed.error.issues[0]?.message ??
+        'Please check the inquiry details and try again.',
+      fieldErrors: flattened.fieldErrors,
     };
   }
 

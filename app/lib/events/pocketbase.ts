@@ -1,4 +1,6 @@
 import {
+  POCKETHOST_ISR_REVALIDATE_SECONDS,
+  fetchPocketHost,
   getPocketBaseUrl,
   resolvePocketBaseFileUrl,
   stripHtml,
@@ -404,31 +406,44 @@ export async function fetchEvents(): Promise<EventItem[]> {
   }
 
   try {
-    let response = await fetch(
+    let result = await fetchPocketHost(
       `${baseUrl}/api/collections/${EVENTS_COLLECTION}/records?perPage=100&sort=-created`,
       {
-        next: { revalidate: 60 },
-        signal: AbortSignal.timeout(5000),
+        next: { revalidate: POCKETHOST_ISR_REVALIDATE_SECONDS },
+      },
+      {
+        label: "events-pocketbase",
+        timeoutMs: 8000,
+        retryOnColdStart: true,
+        retryOnTimeout: true,
+        retryDelayMs: 1200,
       },
     );
 
     // PocketBase v0.23+ collections may omit the optional `created` autodate
     // field, causing `sort=-created` to return 400. Retry unsorted if so.
-    if (response.status === 400) {
-      response = await fetch(
+    if (!result.ok && result.status === 400) {
+      result = await fetchPocketHost(
         `${baseUrl}/api/collections/${EVENTS_COLLECTION}/records?perPage=100`,
         {
-          next: { revalidate: 60 },
-          signal: AbortSignal.timeout(5000),
+          next: { revalidate: POCKETHOST_ISR_REVALIDATE_SECONDS },
+        },
+        {
+          label: "events-pocketbase",
+          timeoutMs: 8000,
+          retryOnColdStart: true,
+          retryOnTimeout: true,
+          retryDelayMs: 1200,
         },
       );
     }
 
-    if (!response.ok) {
+    if (!result.ok) {
       return [...FALLBACK_EVENTS];
     }
 
-    const payload = (await response.json()) as PocketBaseListResponse<PocketBaseEventRecord>;
+    const payload =
+      (await result.response.json()) as PocketBaseListResponse<PocketBaseEventRecord>;
     const items = Array.isArray(payload.items) ? payload.items : [];
 
     if (items.length === 0) {

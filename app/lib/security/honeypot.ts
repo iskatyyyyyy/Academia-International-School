@@ -7,26 +7,39 @@
  */
 
 export const HONEYPOT_FIELD = "bot_check" as const;
+export const HONEYPOT_FIELDS = ["bot_check", "website"] as const;
 
 export type HoneypotPayload = {
   [HONEYPOT_FIELD]?: unknown;
+  website?: unknown;
 };
 
-/** Returns the raw honeypot value, or an empty string when it is missing. */
+/** Returns the first non-empty raw honeypot value, or an empty string. */
 export function getHoneypotValue(input: unknown): string {
   if (!input || typeof input !== "object") return "";
 
-  const raw = (input as Record<string, unknown>)[HONEYPOT_FIELD];
-  if (raw == null) return "";
+  const record = input as Record<string, unknown>;
 
-  // Do not trim: whitespace or any other character means the field was filled.
-  if (typeof raw === "string") return raw;
+  for (const field of HONEYPOT_FIELDS) {
+    const raw = record[field];
+    if (raw == null) continue;
 
-  try {
-    return JSON.stringify(raw);
-  } catch {
-    return String(raw);
+    // Do not trim: whitespace or any other character means the field was filled.
+    if (typeof raw === "string") {
+      if (raw !== "") return raw;
+      continue;
+    }
+
+    try {
+      const serialized = JSON.stringify(raw);
+      if (serialized) return serialized;
+    } catch {
+      const text = String(raw);
+      if (text) return text;
+    }
   }
+
+  return "";
 }
 
 export function isHoneypotTripped(input: unknown): boolean {

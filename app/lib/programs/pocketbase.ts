@@ -1,4 +1,7 @@
 import {
+  POCKETHOST_BUSY_MESSAGE,
+  POCKETHOST_ISR_REVALIDATE_SECONDS,
+  fetchPocketHost,
   getPocketBaseUrl,
   resolvePocketBaseFileUrl,
   stripHtml,
@@ -151,54 +154,92 @@ function mapPocketBaseProgram(
   };
 }
 
+export type FetchProgramsResult = {
+  programs: AcademicProgram[];
+  /** Populated when PocketHost is rate-limited, waking from cold start, or unreachable. */
+  retryMessage?: string;
+};
+
+/**
+ * Fetches dynamic academic programs from PocketBase `ais_programs`, returning
+ * a clear retry message when PocketHost responds with 429, times out, or hits
+ * a cold-start gateway error.
+ */
+export async function fetchProgramsWithStatus(): Promise<FetchProgramsResult> {
+  const baseUrl = getPocketBaseUrl();
+  if (!baseUrl) {
+    return { programs: [] };
+  }
+
+  try {
+    let result = await fetchPocketHost(
+      `${baseUrl}/api/collections/${PROGRAMS_COLLECTION}/records?perPage=100&sort=order,created`,
+      {
+        next: { revalidate: POCKETHOST_ISR_REVALIDATE_SECONDS },
+      },
+      {
+        label: "programs-pocketbase",
+        timeoutMs: 8000,
+        retryOnColdStart: true,
+        retryOnTimeout: true,
+        retryDelayMs: 1200,
+      },
+    );
+
+    // PocketBase v0.23+ collections may omit `created` or `order`, causing the
+    // sorted query to return 400. Retry unsorted and sort client-side by `order`.
+    if (!result.ok && result.status === 400) {
+      result = await fetchPocketHost(
+        `${baseUrl}/api/collections/${PROGRAMS_COLLECTION}/records?perPage=100`,
+        {
+          next: { revalidate: POCKETHOST_ISR_REVALIDATE_SECONDS },
+        },
+        {
+          label: "programs-pocketbase",
+          timeoutMs: 8000,
+          retryOnColdStart: true,
+          retryOnTimeout: true,
+          retryDelayMs: 1200,
+        },
+      );
+    }
+
+    if (!result.ok) {
+      const isTransient =
+        result.reason === "rate_limited" ||
+        result.reason === "cold_start" ||
+        result.reason === "timeout" ||
+        result.reason === "network";
+      return {
+        programs: [],
+        retryMessage: isTransient ? POCKETHOST_BUSY_MESSAGE : undefined,
+      };
+    }
+
+    const payload =
+      (await result.response.json()) as PocketBaseListResponse<PocketBaseProgramRecord>;
+    const items = Array.isArray(payload.items) ? payload.items : [];
+
+    if (items.length === 0) {
+      return { programs: [] };
+    }
+
+    return {
+      programs: items
+        .map((record, index) => mapPocketBaseProgram(record, index, baseUrl))
+        .sort((a, b) => a.order - b.order),
+    };
+  } catch {
+    return { programs: [], retryMessage: POCKETHOST_BUSY_MESSAGE };
+  }
+}
+
 /**
  * Fetches dynamic academic programs strictly from PocketBase `ais_programs`.
  * Returns an empty array if PocketBase is unconfigured, unreachable, or has no
  * published records so callers render a clean empty/unavailable UI state.
  */
 export async function fetchPrograms(): Promise<AcademicProgram[]> {
-  const baseUrl = getPocketBaseUrl();
-  if (!baseUrl) {
-    return [];
-  }
-
-  try {
-    let response = await fetch(
-      `${baseUrl}/api/collections/${PROGRAMS_COLLECTION}/records?perPage=100&sort=order,created`,
-      {
-        next: { revalidate: 60 },
-        signal: AbortSignal.timeout(5000),
-      },
-    );
-
-    // PocketBase v0.23+ collections may omit `created` or `order`, causing the
-    // sorted query to return 400. Retry unsorted and sort client-side by `order`.
-    if (response.status === 400) {
-      response = await fetch(
-        `${baseUrl}/api/collections/${PROGRAMS_COLLECTION}/records?perPage=100`,
-        {
-          next: { revalidate: 60 },
-          signal: AbortSignal.timeout(5000),
-        },
-      );
-    }
-
-    if (!response.ok) {
-      return [];
-    }
-
-    const payload =
-      (await response.json()) as PocketBaseListResponse<PocketBaseProgramRecord>;
-    const items = Array.isArray(payload.items) ? payload.items : [];
-
-    if (items.length === 0) {
-      return [];
-    }
-
-    return items
-      .map((record, index) => mapPocketBaseProgram(record, index, baseUrl))
-      .sort((a, b) => a.order - b.order);
-  } catch {
-    return [];
-  }
+  const { programs } = await fetchProgramsWithStatus();
+  return programs;
 }

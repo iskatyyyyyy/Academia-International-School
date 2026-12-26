@@ -15,6 +15,12 @@ import type {
   DocumentUploads,
   AdmissionData,
 } from "@/app/lib/admissions/admission-form";
+import {
+  DOCUMENT_ACCEPT_ATTR,
+  MAX_ADMISSION_FILE_SIZE_MB,
+  maybeDownscaleCameraImage,
+  validateAdmissionFile,
+} from "@/app/lib/admissions/file-validation";
 
 /* ------------------------------------------------------------------ */
 /* Shared styles + helpers                                             */
@@ -705,6 +711,7 @@ type FileFieldProps = {
   hint?: string;
   accept?: string;
   maxSizeMB?: number;
+  imageOnly?: boolean;
   className?: string;
 };
 
@@ -714,31 +721,14 @@ function formatBytes(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-function matchesAccept(file: File, accept: string): boolean {
-  const rules = accept
-    .split(",")
-    .map((rule) => rule.trim().toLowerCase())
-    .filter(Boolean);
-
-  if (rules.length === 0) return true;
-
-  const fileType = file.type.toLowerCase();
-  const fileName = file.name.toLowerCase();
-
-  return rules.some((rule) => {
-    if (rule.startsWith(".")) return fileName.endsWith(rule);
-    if (rule.endsWith("/*")) return fileType.startsWith(rule.slice(0, -1));
-    return fileType === rule;
-  });
-}
-
 export function FileField({
   name,
   label,
   required,
   hint,
-  accept = ".pdf,.jpg,.jpeg,.png",
-  maxSizeMB = 10,
+  accept = DOCUMENT_ACCEPT_ATTR,
+  maxSizeMB = MAX_ADMISSION_FILE_SIZE_MB,
+  imageOnly = false,
   className,
 }: FileFieldProps) {
   const {
@@ -748,29 +738,68 @@ export function FileField({
   } = useFormContext<AdmissionData>();
   const inputRef = useRef<HTMLInputElement>(null);
   const [clientError, setClientError] = useState<string>();
+  const [isOptimizing, setIsOptimizing] = useState(false);
+  const [optimizationNote, setOptimizationNote] = useState<string>();
   const fallbackId = useId();
   const id = `${toId(name)}-${fallbackId}`;
   const file = watch(name) as unknown as File | null;
   const error = getErrorMessage(errors, name) ?? clientError;
+  const isImageOnlyField = imageOnly || !accept.toLowerCase().includes("pdf");
 
-  function handleChange(event: React.ChangeEvent<HTMLInputElement>) {
-    const next = event.target.files?.[0] ?? null;
+  async function handleChange(event: React.ChangeEvent<HTMLInputElement>) {
+    const selected = event.target.files?.[0] ?? null;
     setClientError(undefined);
+    setOptimizationNote(undefined);
 
-    if (next) {
-      if (!matchesAccept(next, accept)) {
-        setClientError("Choose a PDF, JPG, or PNG file.");
-        event.target.value = "";
-        return;
-      }
-      if (next.size > maxSizeMB * 1024 * 1024) {
-        setClientError(`The file must be smaller than ${maxSizeMB} MB.`);
-        event.target.value = "";
-        return;
-      }
+    if (!selected) {
+      setValue(name, null as never, {
+        shouldValidate: true,
+        shouldDirty: true,
+      });
+      return;
     }
 
-    setValue(name, next as never, {
+    const maxSizeBytes = maxSizeMB * 1024 * 1024;
+    const typeCheck = validateAdmissionFile(selected, {
+      imageOnly: isImageOnlyField,
+      // Allow oversized JPEG/PNG camera shots (> 2 MB) to attempt downscaling
+      // first, while still immediately blocking disallowed types / SVGs / empty files.
+      maxSizeBytes: Number.MAX_SAFE_INTEGER,
+    });
+
+    if (!typeCheck.ok) {
+      setClientError(typeCheck.message);
+      event.target.value = "";
+      return;
+    }
+
+    setIsOptimizing(true);
+    let finalFile = selected;
+    try {
+      const optimized = await maybeDownscaleCameraImage(selected);
+      finalFile = optimized.file;
+      if (optimized.downscaled) {
+        setOptimizationNote(
+          `Optimized from ${formatBytes(optimized.originalSize)} to ${formatBytes(finalFile.size)}`,
+        );
+      }
+    } finally {
+      setIsOptimizing(false);
+    }
+
+    const finalCheck = validateAdmissionFile(finalFile, {
+      imageOnly: isImageOnlyField,
+      maxSizeBytes,
+    });
+
+    if (!finalCheck.ok) {
+      setOptimizationNote(undefined);
+      setClientError(finalCheck.message);
+      event.target.value = "";
+      return;
+    }
+
+    setValue(name, finalFile as never, {
       shouldValidate: true,
       shouldDirty: true,
     });
@@ -778,6 +807,7 @@ export function FileField({
 
   function clearFile() {
     setClientError(undefined);
+    setOptimizationNote(undefined);
     setValue(name, null as never, {
       shouldValidate: true,
       shouldDirty: true,
@@ -818,14 +848,20 @@ export function FileField({
           onChange={handleChange}
         />
 
-        {file ? (
+        {isOptimizing ? (
+          <div className="flex items-center justify-center py-3 text-xs font-semibold text-forest/75">
+            Optimizing image for upload…
+          </div>
+        ) : file ? (
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-semibold text-forest">
                 {file.name}
               </p>
               <p className="text-[11px] text-forest/65">
-                {formatBytes(file.size)} · Ready to upload
+                {optimizationNote
+                  ? `${optimizationNote} · Ready to upload`
+                  : `${formatBytes(file.size)} · Ready to upload`}
               </p>
             </div>
             <div className="flex items-center gap-2">
@@ -853,7 +889,9 @@ export function FileField({
               Choose a file<span className="sr-only"> for {label}</span>
             </span>
             <span className="text-[11px] text-forest/60">
-              PDF, JPG or PNG · max {maxSizeMB} MB
+              {isImageOnlyField
+                ? `JPG, PNG or WebP · max ${maxSizeMB} MB`
+                : `PDF, JPG, PNG or WebP · max ${maxSizeMB} MB`}
             </span>
           </label>
         )}

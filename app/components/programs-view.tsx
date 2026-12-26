@@ -23,10 +23,11 @@ function CheckIcon() {
 
 type ProgramsViewProps = {
   programs: readonly AcademicProgram[];
+  retryMessage?: string;
 };
 
 /** Programs view body. Client-side only for the filter and modal state. */
-export function ProgramsView({ programs }: ProgramsViewProps) {
+export function ProgramsView({ programs, retryMessage }: ProgramsViewProps) {
   const [selectedTrack, setSelectedTrack] = useState<string>("All");
   const [activeModal, setActiveModal] = useState<AcademicProgram | null>(null);
 
@@ -97,17 +98,30 @@ export function ProgramsView({ programs }: ProgramsViewProps) {
 
       {programs.length === 0 ? (
         <div className="mx-auto mt-12 max-w-2xl rounded-3xl border border-white/50 bg-white/40 px-6 py-14 text-center shadow-xl backdrop-blur-md sm:px-10">
-          <p className="text-sm leading-relaxed text-forest sm:text-base">
-            Academic programs are currently being updated. Please check back
-            shortly or contact{" "}
-            <a
-              href="mailto:info@academiaedu.org"
-              className="font-semibold underline underline-offset-4 hover:text-forest-hover"
-            >
-              info@academiaedu.org
-            </a>
-            .
-          </p>
+          {retryMessage ? (
+            <p className="text-sm leading-relaxed text-forest sm:text-base">
+              {retryMessage.replace("info@academiaedu.org.", "")}
+              <a
+                href="mailto:info@academiaedu.org"
+                className="font-semibold underline underline-offset-4 hover:text-forest-hover"
+              >
+                info@academiaedu.org
+              </a>
+              .
+            </p>
+          ) : (
+            <p className="text-sm leading-relaxed text-forest sm:text-base">
+              Academic programs are currently being updated. Please check back
+              shortly or contact{" "}
+              <a
+                href="mailto:info@academiaedu.org"
+                className="font-semibold underline underline-offset-4 hover:text-forest-hover"
+              >
+                info@academiaedu.org
+              </a>
+              .
+            </p>
+          )}
         </div>
       ) : (
         <div className="mt-10 grid grid-cols-1 items-stretch gap-6 sm:mt-14 md:mt-16 md:grid-cols-2 md:gap-8">

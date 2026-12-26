@@ -4,10 +4,7 @@ import Image from "next/image";
 import { useEffect, useMemo, useState } from "react";
 
 import { stripHtml } from "../lib/pocketbase/utils";
-import {
-  FALLBACK_PROGRAMS,
-  type AcademicProgram,
-} from "../lib/programs/pocketbase";
+import type { AcademicProgram } from "../lib/programs/pocketbase";
 
 const DEFAULT_LEVELS = [
   "Kindergarten",
@@ -25,21 +22,17 @@ function CheckIcon() {
 }
 
 type ProgramsViewProps = {
-  programs?: readonly AcademicProgram[];
+  programs: readonly AcademicProgram[];
 };
 
 /** Programs view body. Client-side only for the filter and modal state. */
-export function ProgramsView({
-  programs = FALLBACK_PROGRAMS,
-}: ProgramsViewProps) {
-  const items = programs.length > 0 ? programs : FALLBACK_PROGRAMS;
-
+export function ProgramsView({ programs }: ProgramsViewProps) {
   const [selectedTrack, setSelectedTrack] = useState<string>("All");
   const [activeModal, setActiveModal] = useState<AcademicProgram | null>(null);
 
   const filters = useMemo(() => {
     const present = new Set(
-      items.map((program) => program.level.trim()).filter(Boolean),
+      programs.map((program) => program.level.trim()).filter(Boolean),
     );
     const orderedDefaults = DEFAULT_LEVELS.filter((level) =>
       present.has(level),
@@ -48,7 +41,7 @@ export function ProgramsView({
       (level) => !(DEFAULT_LEVELS as readonly string[]).includes(level),
     );
     return ["All", ...orderedDefaults, ...extras];
-  }, [items]);
+  }, [programs]);
 
   useEffect(() => {
     if (!activeModal) return;
@@ -63,8 +56,8 @@ export function ProgramsView({
 
   const visible =
     selectedTrack === "All"
-      ? items
-      : items.filter((program) => program.level === selectedTrack);
+      ? programs
+      : programs.filter((program) => program.level === selectedTrack);
 
   return (
     <>
@@ -81,172 +74,211 @@ export function ProgramsView({
           for every level, from Kindergarten through Senior High School in Doha.
         </p>
 
-        <div className="mt-8 flex flex-wrap items-center justify-center gap-2.5">
-          {filters.map((filter) => (
-            <button
-              key={filter}
-              type="button"
-              onClick={() => setSelectedTrack(filter)}
-              aria-pressed={selectedTrack === filter}
-              className={`rounded-full px-4 py-2 text-xs font-semibold transition-all sm:text-sm ${
-                selectedTrack === filter
-                  ? "bg-forest text-white shadow-sm"
-                  : "border border-white/70 bg-white/60 text-forest backdrop-blur-sm hover:bg-white/80"
-              }`}
-            >
-              {filter}
-            </button>
-          ))}
-        </div>
+        {programs.length > 0 ? (
+          <div className="mt-8 flex flex-wrap items-center justify-center gap-2.5">
+            {filters.map((filter) => (
+              <button
+                key={filter}
+                type="button"
+                onClick={() => setSelectedTrack(filter)}
+                aria-pressed={selectedTrack === filter}
+                className={`rounded-full px-4 py-2 text-xs font-semibold transition-all sm:text-sm ${
+                  selectedTrack === filter
+                    ? "bg-forest text-white shadow-sm"
+                    : "border border-white/70 bg-white/60 text-forest backdrop-blur-sm hover:bg-white/80"
+                }`}
+              >
+                {filter}
+              </button>
+            ))}
+          </div>
+        ) : null}
       </section>
 
-      <div className="mt-10 grid grid-cols-1 items-stretch gap-6 sm:mt-14 md:mt-16 md:grid-cols-2 md:gap-8">
-        {visible.map((program) => {
-          const cleanDescription = program.description
-            ? stripHtml(program.description)
-            : "";
-          const hasDetails = Boolean(
-            program.badges?.length ||
-              cleanDescription ||
-              program.keyHighlights?.length ||
-              program.classTime ||
-              program.capacity,
-          );
-          const hasModal = Boolean(
-            cleanDescription || program.keyHighlights?.length,
-          );
-
-          return (
-            <article
-              key={program.id}
-              className="group flex min-w-0 flex-col justify-between overflow-hidden rounded-3xl border border-white/50 bg-white/30 shadow-xl backdrop-blur-md transition-all duration-300 hover:-translate-y-1 hover:shadow-glass-lift"
+      {programs.length === 0 ? (
+        <div className="mx-auto mt-12 max-w-2xl rounded-3xl border border-white/50 bg-white/40 px-6 py-14 text-center shadow-xl backdrop-blur-md sm:px-10">
+          <p className="text-sm leading-relaxed text-forest sm:text-base">
+            Academic programs are currently being updated. Please check back
+            shortly or contact{" "}
+            <a
+              href="mailto:info@academiaedu.org"
+              className="font-semibold underline underline-offset-4 hover:text-forest-hover"
             >
-              <div>
-                <div className="relative h-48 w-full overflow-hidden bg-sage-bg sm:h-56 md:h-64">
-                  <Image
-                    src={program.image}
-                    alt={program.alt || program.title}
-                    fill
-                    sizes="(min-width: 768px) 50vw, 100vw"
-                    quality={75}
-                    className="object-cover transition-transform duration-500 group-hover:scale-105"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/45 to-transparent" />
-                  {program.ageRange ? (
-                    <span className="absolute right-4 top-4 rounded-full border border-white/30 bg-black/40 px-3 py-1 text-[11px] font-semibold text-white backdrop-blur-md">
-                      {program.ageRange}
-                    </span>
-                  ) : null}
-                  <div className="absolute bottom-4 left-4 right-4 text-white">
-                    <h2 className="font-serif text-2xl font-bold tracking-tight drop-shadow-xl">
-                      {program.title}
-                    </h2>
-                    {program.tagline ? (
-                      <p className="text-xs font-medium text-emerald-200 drop-shadow-lg">
-                        {program.tagline}
-                      </p>
+              info@academiaedu.org
+            </a>
+            .
+          </p>
+        </div>
+      ) : (
+        <div className="mt-10 grid grid-cols-1 items-stretch gap-6 sm:mt-14 md:mt-16 md:grid-cols-2 md:gap-8">
+          {visible.map((program) => {
+            const cleanDescription = program.description
+              ? stripHtml(program.description)
+              : "";
+            const hasDetails = Boolean(
+              program.badges?.length ||
+                cleanDescription ||
+                program.keyHighlights?.length ||
+                program.classTime ||
+                program.capacity,
+            );
+            const hasModal = Boolean(
+              cleanDescription || program.keyHighlights?.length,
+            );
+
+            return (
+              <article
+                key={program.id}
+                className="group flex min-w-0 flex-col justify-between overflow-hidden rounded-3xl border border-white/50 bg-white/30 shadow-xl backdrop-blur-md transition-all duration-300 hover:-translate-y-1 hover:shadow-glass-lift"
+              >
+                <div>
+                  <div className="relative h-48 w-full overflow-hidden bg-sage-bg sm:h-56 md:h-64">
+                    {program.image ? (
+                      <Image
+                        src={program.image}
+                        alt={program.alt || program.title}
+                        fill
+                        sizes="(min-width: 768px) 50vw, 100vw"
+                        quality={75}
+                        className="object-cover transition-transform duration-500 group-hover:scale-105"
+                      />
+                    ) : (
+                      <div
+                        aria-hidden="true"
+                        className="flex h-full w-full items-center justify-center bg-gradient-to-br from-forest/85 via-forest/70 to-emerald-950/90 text-white/20"
+                      >
+                        <svg
+                          className="h-14 w-14"
+                          fill="none"
+                          viewBox="0 0 24 24"
+                          stroke="currentColor"
+                        >
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            strokeWidth="1.5"
+                            d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"
+                          />
+                        </svg>
+                      </div>
+                    )}
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/45 to-transparent" />
+                    {program.ageRange ? (
+                      <span className="absolute right-4 top-4 rounded-full border border-white/30 bg-black/40 px-3 py-1 text-[11px] font-semibold text-white backdrop-blur-md">
+                        {program.ageRange}
+                      </span>
                     ) : null}
+                    <div className="absolute bottom-4 left-4 right-4 text-white">
+                      <h2 className="font-serif text-2xl font-bold tracking-tight drop-shadow-xl">
+                        {program.title}
+                      </h2>
+                      {program.tagline ? (
+                        <p className="text-xs font-medium text-emerald-200 drop-shadow-lg">
+                          {program.tagline}
+                        </p>
+                      ) : null}
+                    </div>
                   </div>
+
+                  {hasDetails ? (
+                    <div className="p-5 sm:p-7">
+                      {program.badges && program.badges.length > 0 ? (
+                        <div className="mb-5 flex flex-wrap gap-1.5">
+                          {program.badges.map((badge) => (
+                            <span
+                              key={badge}
+                              className="rounded-full border border-white/70 bg-white/60 px-3 py-1 text-xs font-semibold text-forest backdrop-blur-sm"
+                            >
+                              {badge}
+                            </span>
+                          ))}
+                        </div>
+                      ) : null}
+
+                      {cleanDescription ? (
+                        <p className="mb-6 text-sm leading-relaxed text-forest">
+                          {cleanDescription}
+                        </p>
+                      ) : null}
+
+                      {program.keyHighlights &&
+                      program.keyHighlights.length > 0 ? (
+                        <div className="mb-5 border-t border-white/60 pt-5">
+                          <span className="mb-3 block text-[11px] font-bold uppercase tracking-wider text-forest/70">
+                            Core Learning Highlights
+                          </span>
+                          <ul className="space-y-2.5">
+                            {program.keyHighlights.map((highlight) => (
+                              <li
+                                key={highlight}
+                                className="flex items-start gap-2.5 text-xs leading-snug text-forest sm:text-sm"
+                              >
+                                <CheckIcon />
+                                <span>{stripHtml(highlight)}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      ) : null}
+
+                      {program.classTime || program.capacity ? (
+                        <div className="space-y-1.5 rounded-2xl border border-white/60 bg-white/40 p-3.5 text-xs text-forest backdrop-blur-sm">
+                          {program.classTime ? (
+                            <div className="flex items-center justify-between gap-4">
+                              <span className="font-medium text-forest/70">
+                                Daily Schedule:
+                              </span>
+                              <span className="font-semibold">
+                                {program.classTime}
+                              </span>
+                            </div>
+                          ) : null}
+                          {program.capacity ? (
+                            <div className="flex items-center justify-between gap-4">
+                              <span className="font-medium text-forest/70">
+                                Cohort Limit:
+                              </span>
+                              <span className="font-semibold">
+                                {program.capacity}
+                              </span>
+                            </div>
+                          ) : null}
+                        </div>
+                      ) : null}
+                    </div>
+                  ) : null}
                 </div>
 
-                {hasDetails ? (
-                  <div className="p-5 sm:p-7">
-                    {program.badges && program.badges.length > 0 ? (
-                      <div className="mb-5 flex flex-wrap gap-1.5">
-                        {program.badges.map((badge) => (
-                          <span
-                            key={badge}
-                            className="rounded-full border border-white/70 bg-white/60 px-3 py-1 text-xs font-semibold text-forest backdrop-blur-sm"
-                          >
-                            {badge}
-                          </span>
-                        ))}
-                      </div>
-                    ) : null}
-
-                    {cleanDescription ? (
-                      <p className="mb-6 text-sm leading-relaxed text-forest">
-                        {cleanDescription}
-                      </p>
-                    ) : null}
-
-                    {program.keyHighlights &&
-                    program.keyHighlights.length > 0 ? (
-                      <div className="mb-5 border-t border-white/60 pt-5">
-                        <span className="mb-3 block text-[11px] font-bold uppercase tracking-wider text-forest/70">
-                          Core Learning Highlights
-                        </span>
-                        <ul className="space-y-2.5">
-                          {program.keyHighlights.map((highlight) => (
-                            <li
-                              key={highlight}
-                              className="flex items-start gap-2.5 text-xs leading-snug text-forest sm:text-sm"
-                            >
-                              <CheckIcon />
-                              <span>{stripHtml(highlight)}</span>
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                    ) : null}
-
-                    {program.classTime || program.capacity ? (
-                      <div className="space-y-1.5 rounded-2xl border border-white/60 bg-white/40 p-3.5 text-xs text-forest backdrop-blur-sm">
-                        {program.classTime ? (
-                          <div className="flex items-center justify-between gap-4">
-                            <span className="font-medium text-forest/70">
-                              Daily Schedule:
-                            </span>
-                            <span className="font-semibold">
-                              {program.classTime}
-                            </span>
-                          </div>
-                        ) : null}
-                        {program.capacity ? (
-                          <div className="flex items-center justify-between gap-4">
-                            <span className="font-medium text-forest/70">
-                              Cohort Limit:
-                            </span>
-                            <span className="font-semibold">
-                              {program.capacity}
-                            </span>
-                          </div>
-                        ) : null}
-                      </div>
-                    ) : null}
+                {hasModal ? (
+                  <div className={hasDetails ? "p-7 pt-0" : "p-7"}>
+                    <button
+                      type="button"
+                      onClick={() => setActiveModal(program)}
+                      className="flex w-full items-center justify-center gap-2 rounded-full bg-forest px-6 py-3.5 text-sm font-medium text-white shadow-sm transition-all hover:bg-forest-hover hover:shadow-md"
+                    >
+                      Explore {program.title} Curriculum
+                      <svg
+                        className="h-4 w-4 transition-transform group-hover:translate-x-1"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        stroke="currentColor"
+                        aria-hidden="true"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth="2"
+                          d="M14 5l7 7-7 7"
+                        />
+                      </svg>
+                    </button>
                   </div>
                 ) : null}
-              </div>
-
-              {hasModal ? (
-                <div className={hasDetails ? "p-7 pt-0" : "p-7"}>
-                  <button
-                    type="button"
-                    onClick={() => setActiveModal(program)}
-                    className="flex w-full items-center justify-center gap-2 rounded-full bg-forest px-6 py-3.5 text-sm font-medium text-white shadow-sm transition-all hover:bg-forest-hover hover:shadow-md"
-                  >
-                    Explore {program.title} Curriculum
-                    <svg
-                      className="h-4 w-4 transition-transform group-hover:translate-x-1"
-                      fill="none"
-                      viewBox="0 0 24 24"
-                      stroke="currentColor"
-                      aria-hidden="true"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth="2"
-                        d="M14 5l7 7-7 7"
-                      />
-                    </svg>
-                  </button>
-                </div>
-              ) : null}
-            </article>
-          );
-        })}
-      </div>
+              </article>
+            );
+          })}
+        </div>
+      )}
 
       {activeModal ? (
         <div
